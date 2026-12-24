@@ -1,12 +1,20 @@
+@import '@fontsource-variable/ibm-plex-sans/index.css';
+@import '@fontsource/jersey-20/index.css';
 @import '@ionic/angular/css/core.css';
 @import '@ionic/angular/css/normalize.css';
 @import '@ionic/angular/css/structure.css';
 
 /* Retro Digital: crema, negro cálido y verde lima (memoria, apartado 3.2.3). */
 :root {
-  --mono: ui-monospace, 'Cascadia Mono', 'Roboto Mono', Menlo, Consolas, monospace;
+  --display: 'Jersey 20', ui-monospace, monospace;
+  /* Esquinas en escalón, como un píxel que falta. */
+  --notch: polygon(4px 0, calc(100% - 4px) 0, calc(100% - 4px) 4px, 100% 4px, 100% calc(100% - 4px), calc(100% - 4px) calc(100% - 4px), calc(100% - 4px) 100%, 4px 100%, 4px calc(100% - 4px), 0 calc(100% - 4px), 0 4px, 4px 4px);
   --ink: #22231e;
   --lime: #c4da72;
+  --orange: #f58a5b;
+  --lilac: #b9a9f0;
+  --heart: #c8451b;
+  --edge: #22231e;
   --bg: #f4f3e9;
   --card: #fff;
   --soft: #e8e9df;
@@ -17,7 +25,7 @@
   --accent-text: #c4da72;
   --danger: #a8321f;
 
-  --ion-font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
+  --ion-font-family: 'IBM Plex Sans Variable', system-ui, 'Segoe UI', Roboto, sans-serif;
   --ion-background-color: var(--bg);
   --ion-text-color: var(--text);
   --ion-color-dark: #22231e;
@@ -28,49 +36,71 @@
 :root.dark {
   color-scheme: dark;
   --bg: #1a1b17; --card: #262820; --soft: #31332a; --line: #434638; --text: #f0efe4; --muted: #b0b3a0;
-  --accent: #c4da72; --accent-text: #22231e; --danger: #f0907e;
+  --accent: #c4da72; --accent-text: #22231e; --danger: #f0907e; --edge: #6b6f5b; --heart: #f58a5b;
   --ion-overlay-background-color: #262820; --ion-item-background: #262820; --ion-background-color-step-50: #31332a;
 }
 
 body { font-family: var(--ion-font-family); color: var(--text); background: var(--bg); }
-h1 { font-size: 1.6rem; font-weight: 500; margin: 0 0 4px; }
-h2 { font-size: 1.1rem; font-weight: 600; margin: 24px 0 10px; }
-h3 { font-size: 1rem; font-weight: 600; margin: 0 0 4px; }
+h1 { font: 400 2.9rem/1 var(--display); margin: 0 0 4px; overflow-wrap: anywhere; }
+h2 { font-size: 1.2rem; font-weight: 600; margin: 28px 0 12px; }
+h3 { font-size: 1.06rem; font-weight: 600; margin: 0 0 4px; }
 p { margin: 0 0 8px; line-height: 1.5; }
 a { color: inherit; }
 small, .muted { color: var(--muted); font-size: .84rem; }
 .pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 .error { color: var(--danger); }
 
-.card { background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 16px; margin-bottom: 12px; }
+.card { background: var(--card); border: 1.5px solid var(--edge); border-radius: 2px; padding: 18px; margin-bottom: 14px; }
+.strip { height: 48px; margin: -18px -18px 16px; border-bottom: 1.5px solid var(--edge); }
+.banner { height: 72px; margin-bottom: 20px; border: 1.5px solid var(--edge); }
+.figure { font-family: var(--display); font-size: 2.3rem; line-height: 1.1; }
+.lift { transition: transform .12s, box-shadow .12s; }
+.lift:hover, .lift:focus-within { transform: translate(-3px, -3px); box-shadow: 5px 5px 0 var(--edge); }
+.tag { flex: none; background: var(--lime); color: #22231e; padding: 3px 9px; font-size: .78rem; font-weight: 600; clip-path: var(--notch); }
+.tag.opportunity { background: var(--orange); }
+.tag.project { background: var(--lilac); }
+.cursor { font-style: normal; animation: blink 1.1s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important; } }
 .row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .between { justify-content: space-between; }
 .grow { flex: 1; min-width: 0; }
 .head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 18px; }
-.grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); }
+.grid { display: grid; gap: 18px; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); }
 .grid > .card { margin: 0; display: flex; flex-direction: column; }
 .form { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); align-items: start; }
 .form .wide { grid-column: 1 / -1; }
 .empty { text-align: center; color: var(--muted); padding: 36px 16px; }
-.chip { display: inline-block; background: var(--soft); border: 0; color: var(--text); border-radius: 3px; padding: 4px 9px; font-size: .78rem; font-family: inherit; }
+/* Ordenador dibujado en píxeles para las pantallas vacías. */
+.empty:not(:has(ion-spinner))::before { content: ''; display: block; width: 84px; height: 77px; margin: 0 auto 16px; background: var(--text);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 11' shape-rendering='crispEdges'%3E%3Cpath fill-rule='evenodd' d='M1 0h10v8H1zM2 1v6h8V1zM4 3h1v1H4zM7 3h1v1H7zM5 5h2v1H5zM5 8h2v1H5zM2 9h8v1H2zM0 10h12v1H0z'/%3E%3C/svg%3E") center / contain no-repeat; }
+.chip { display: inline-block; background: var(--soft); border: 0; color: var(--text); border-radius: 2px; padding: 5px 10px; font-size: .82rem; font-family: inherit; }
 button.chip { cursor: pointer; }
 button.chip.on { background: var(--accent); color: var(--accent-text); }
 .link { background: none; border: 0; padding: 4px 0; font: inherit; font-size: .84rem; color: var(--muted); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
 .link.on { color: var(--text); font-weight: 600; }
-.bar { height: 8px; background: var(--soft); border-radius: 2px; overflow: hidden; margin: 10px 0 6px; }
+/* Barra de progreso por bloques. */
+.bar { height: 12px; background: var(--soft); overflow: hidden; margin: 12px 0 8px; mask: repeating-linear-gradient(90deg, #000 0 10px, #0000 10px 13px); }
 .bar > i { display: block; height: 100%; background: var(--lime); }
-.avatar { display: grid; place-items: center; width: 38px; height: 38px; flex: none; border-radius: 50%; background: var(--soft); border: 1px solid var(--line); font-size: .8rem; }
+.avatar { display: grid; place-items: center; width: 38px; height: 38px; flex: none; border-radius: 2px; background: var(--soft); border: 1.5px solid var(--edge); color: #22231e; font-weight: 600; font-size: .82rem; overflow: hidden;
+  img { display: block; width: 100%; height: 100%; object-fit: cover; } }
+.big .avatar { width: 88px; height: 88px; font: 400 3rem/1 var(--display); }
 .person { display: flex; align-items: center; gap: 10px; text-decoration: none; min-width: 0;
   span { min-width: 0; } strong { font-weight: 600; } small { display: block; } }
 .file { font-size: .84rem; max-width: 100%; }
 
-ion-button { --border-radius: 4px; --box-shadow: none; text-transform: none; letter-spacing: 0; margin: 0; min-height: 38px;
+ion-button { --border-radius: 2px; --box-shadow: none; text-transform: none; letter-spacing: 0; margin: 0; min-height: 38px;
   --background: var(--accent); --background-hover: var(--accent); --background-focused: var(--accent); --background-activated: var(--accent); --color: var(--accent-text); }
-ion-button[fill='outline'] { --background: var(--card); --color: var(--text); --border-color: var(--line); --border-width: 1px; --background-hover: var(--soft); --background-activated: var(--soft); --background-focused: var(--soft); }
-ion-input, ion-textarea, ion-select { --background: var(--card); --border-color: var(--line); --border-radius: 4px; --highlight-color-focused: var(--muted); --padding-start: 12px; --padding-end: 12px; font-size: .94rem; }
-ion-segment { --background: var(--soft); border-radius: 4px; margin-bottom: 16px; }
-ion-segment-button { --color: var(--text); --color-checked: var(--text); --indicator-color: var(--lime); text-transform: none; letter-spacing: 0; min-width: 0; min-height: 42px; --padding-start: 8px; --padding-end: 8px; }
-ion-badge { --background: var(--soft); --color: var(--text); font-weight: 500; }
+ion-button:not([fill='outline'])::part(native) { clip-path: var(--notch); }
+ion-button[fill='outline'] { --background: var(--card); --color: var(--text); --border-color: var(--edge); --border-width: 1.5px; --background-hover: var(--soft); --background-activated: var(--soft); --background-focused: var(--soft); }
+/* :root repetido para ganar a las clases con las que Ionic define estas mismas variables. */
+:root:root :is(ion-input, ion-textarea, ion-select) { --background: var(--card); --border-color: var(--edge); --border-radius: 2px; --highlight-color-focused: var(--text); --highlight-color-valid: var(--text); --padding-start: 12px; --padding-end: 12px; font-size: .94rem; }
+ion-segment { --background: transparent; border-bottom: 2px solid var(--edge); border-radius: 0; margin-bottom: 18px; justify-content: flex-start; scrollbar-width: none; }
+ion-segment-button { --color: var(--text); --color-checked: var(--text); --indicator-color: transparent; text-transform: none; letter-spacing: 0; font-size: .95rem; flex: 0 1 auto; min-width: 0; min-height: 42px; --padding-start: 16px; --padding-end: 16px; }
+ion-segment-button.segment-button-checked { background: var(--edge); --color-checked: var(--lime); }
+:root.dark ion-segment-button.segment-button-checked { background: var(--lime); --color-checked: #22231e; }
+@media (max-width: 767px) { ion-segment-button { flex: 1 0 auto; --padding-start: 10px; --padding-end: 10px; } }
+ion-badge { --background: var(--soft); --color: var(--text); --padding-start: 8px; --padding-end: 8px; border-radius: 2px; font-weight: 600; }
 ion-badge.good { --background: var(--lime); --color: #22231e; }
 ion-toggle, ion-checkbox { --track-background-checked: var(--lime); --checkbox-background-checked: var(--accent); --border-color-checked: var(--accent); --checkmark-color: var(--accent-text); --handle-background-checked: var(--ink); }
 :focus-visible { outline: 2px solid var(--muted); outline-offset: 2px; }

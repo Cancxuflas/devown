@@ -46,8 +46,7 @@ rutas de más de 260 caracteres.
 
 ### Datos de ejemplo
 
-Con `SEED_DATA=true` la API carga `database/seed` al arrancar, solo si la base de datos está vacía. La contraseña de
-todas las cuentas es `Devown1234`.
+Con `SEED_DATA=true` la API carga `database/seed` al arrancar, solo si la base de datos está vacía. La contraseña de todas las cuentas es `Devown1234`.
 
 | Cuenta | Para probar |
 |---|---|
@@ -63,6 +62,17 @@ obtener desde la aplicación; se asigna en MongoDB:
 ```js
 db.users.updateOne({ email: "persona@ejemplo.com" }, { $set: { role: "ADMIN" } })
 ```
+
+### Correo y acceso con Google
+
+Los dos son opcionales y se configuran en `.env`:
+
+- **Correo de recuperación.** `MAIL_USERNAME` y `MAIL_PASSWORD`. Con Gmail hay que activar la verificación en dos pasos y
+  crear una [contraseña de aplicación](https://myaccount.google.com/apppasswords). Sin ellos, con `LOG_RESET_TOKEN=true`
+  el código solo aparece en la consola de la API.
+- **Continuar con Google.** `GOOGLE_CLIENT_ID`: en [Google Cloud](https://console.cloud.google.com/apis/credentials), un ID
+  de cliente OAuth de tipo «Aplicación web» con los orígenes de JavaScript `http://localhost` y `http://localhost:8100`.
+  Solo funciona en la web; en Android el botón no aparece.
 
 ## Android
 
@@ -101,7 +111,7 @@ chat por WebSocket. El frontend no tiene pruebas automáticas.
 | Requisito | Backend (`com.devown`) | Pantalla |
 |---|---|---|
 | RF01 Cuentas | `auth`, `user` | Acceso, registro y recuperación |
-| RF02 Perfil, portfolio y currículum | `user`, `file` | Mi perfil, Perfil |
+| RF02 Perfil, foto, portfolio y currículum | `user`, `file` | Mi perfil, Perfil |
 | RF03 Organizaciones y roles | `organization` | Organizaciones |
 | RF04 Oportunidades, profesionales, solicitudes e invitaciones | `opportunity`, `user` | Oportunidades, Profesionales, Solicitudes |
 | RF05 Seguimiento, contactos y publicaciones | `network`, `post` | Inicio, Mi red |
@@ -139,9 +149,11 @@ Los planes se activan sin cobro. Devown registra los importes acordados, pero no
 - Los permisos se comprueban en la API y en el WebSocket; la interfaz solo oculta lo que no se puede hacer.
 - Una cuenta suspendida pierde el acceso en la siguiente petición.
 - Los archivos se guardan fuera de la carpeta pública y se descargan con autorización. Currículum: PDF de hasta
-  5 MB; entregas: hasta 10 MB.
+  5 MB; entregas: hasta 10 MB; foto de perfil: JPG, PNG o WebP de hasta 2 MB, visible para quien ve el perfil.
 - `.env` no se sube a Git. En producción usa `LOG_RESET_TOKEN=false`: en desarrollo el código para recuperar la
-  contraseña se escribe en la consola, porque todavía no se envían correos.
+  contraseña se escribe también en la consola.
+- Al entrar con Google en una cuenta cuyo correo no estaba verificado, se anulan su contraseña y sus sesiones: así nadie
+  conserva el acceso a una cuenta creada con el correo de otra persona.
 
 ## Fuera de esta versión
 

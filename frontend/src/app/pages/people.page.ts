@@ -19,7 +19,8 @@ import { KIT, toCents } from '../shared/ui-kit';
     </form>
     <div class="grid">
       @for (p of list(); track p.id) {
-        <article class="card">
+        <article class="card lift">
+          <div class="strip" [appPixels]="p.id"></div>
           <app-person [person]="p" />
           <p class="muted loc">{{ p.location }}</p>
           <div class="row">@for (s of p.skills; track s) { <span class="chip">{{ s }}</span> }</div>

@@ -1,4 +1,4 @@
-import { Component, ElementRef, computed, effect, inject, input, signal, viewChild } from '@angular/core';
+import { Component, ElementRef, computed, effect, inject, input, linkedSignal, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Api } from '../core/api';
 import { Conversation, Message, Page } from '../core/models';
@@ -7,6 +7,10 @@ import { Session } from '../core/session';
 import { Ui } from '../core/ui';
 import { KIT } from '../shared/ui-kit';
 
+type Tab = Conversation['type'];
+/** Al volver de un chat a la lista se crea otra pantalla: así se conserva la pestaña. */
+let lastTab: Tab = 'DIRECT';
+
 @Component({
   selector: 'app-chat',
   imports: [...KIT],
@@ -14,20 +18,26 @@ import { KIT } from '../shared/ui-kit';
     <div class="chat" [class.open]="id()">
       <section class="list">
         <h1>Mensajes</h1>
-        @for (c of conversations(); track c.id) {
+        <ion-segment [value]="tab()" (ionChange)="change($event.detail.value)">
+          @for (t of tabs; track t.type) {
+            <ion-segment-button [value]="t.type"><ion-label>{{ t.text }} @if (unread(t.type)) { <i class="dot" role="img" aria-label="Hay mensajes sin leer"></i> }</ion-label></ion-segment-button>
+          }
+        </ion-segment>
+        @for (c of visible(); track c.id) {
           <a class="conv" [class.on]="c.id === id()" [routerLink]="['/mensajes', c.id]">
-            <app-avatar [name]="c.title" />
+            @if (c.type === 'PROJECT') { <div class="group" [appPixels]="c.projectId ?? c.id" [size]="36"></div> }
+            @else { <app-avatar [name]="c.title" [person]="c.other" /> }
             <span class="grow"><strong>{{ c.title }}</strong><small>{{ c.canRespond ? 'Solicitud de mensaje' : (c.lastMessage ?? 'Chat del equipo') }}</small></span>
             @if (c.unread && c.id !== id()) { <i class="dot" title="Sin leer"></i> }
           </a>
-        } @empty { @if (loaded()) { <p class="empty">Escribe a alguien desde su perfil.</p> } }
+        } @empty { @if (loaded()) { <p class="empty">{{ tab() === 'PROJECT' ? 'Aquí saldrán los chats de equipo de tus proyectos.' : 'Escribe a alguien desde su perfil.' }}</p> } }
       </section>
       <section class="talk">
         @if (current(); as c) {
           <header class="row">
             <a class="link back" routerLink="/mensajes">Volver</a>
             @if (c.other) { <app-person class="grow" [person]="c.other" /> }
-            @else { <strong class="grow">{{ c.title }} <small>· Equipo</small></strong> <a class="link" [routerLink]="['/proyectos', c.projectId]">Abrir proyecto</a> }
+            @else { <div class="group" [appPixels]="c.projectId ?? c.id" [size]="36"></div> <strong class="grow">{{ c.title }} <small>· Equipo</small></strong> <a class="link" [routerLink]="['/proyectos', c.projectId]">Abrir proyecto</a> }
           </header>
           <div class="messages" #box aria-live="polite">
             @if (more()) { <button class="link" (click)="older()">Ver mensajes anteriores</button> }
@@ -53,16 +63,17 @@ import { KIT } from '../shared/ui-kit';
   styles: `
     .chat { display: grid; grid-template-columns: 290px 1fr; gap: 14px; height: calc(100vh - 110px); height: calc(100dvh - 110px); min-height: 360px; }
     .list { overflow-y: auto; }
-    .conv { display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 6px; text-decoration: none; }
-    .conv.on { background: var(--soft); }
+    .conv { display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 2px; text-decoration: none; }
+    .conv.on { background: var(--lime); color: #22231e; } .conv.on small { color: inherit; }
     .conv strong { font-weight: 600; } .conv small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--lime); border: 1px solid var(--muted); }
-    .talk { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--card); border: 1px solid var(--line); border-radius: 6px; }
+    .group { width: 38px; height: 38px; flex: none; border: 1.5px solid var(--edge); }
+    .dot { display: inline-block; flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--orange); }
+    .talk { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--card); border: 1.5px solid var(--edge); border-radius: 2px; }
     header { padding: 12px 16px; border-bottom: 1px solid var(--line); }
     .back { display: none; }
     .messages { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
-    .msg { max-width: 78%; align-self: flex-start; background: var(--soft); border-radius: 6px; padding: 9px 12px; }
-    .msg.mine { align-self: flex-end; background: var(--ink); color: #f4f3e9; border: 1px solid var(--line); } .msg.mine small { color: #b3b5a3; }
+    .msg { max-width: 78%; align-self: flex-start; background: var(--soft); border-radius: 2px; padding: 9px 12px; }
+    .msg.mine { align-self: flex-end; background: var(--lime); color: #22231e; } .msg.mine small { color: #45483a; }
     .msg p { margin: 0 0 2px; } .msg .link { padding: 0; font-size: inherit; }
     .foot { padding: 12px 16px; border-top: 1px solid var(--line); margin: 0; }
     @media (max-width: 767px) {
@@ -83,12 +94,25 @@ export class ChatPage {
   readonly loaded = signal(false);
   readonly more = signal(false);
   readonly current = computed(() => this.conversations().find((c) => c.id === this.id()) ?? null);
+  readonly tabs: { type: Tab; text: string }[] = [{ type: 'DIRECT', text: 'Personas' }, { type: 'PROJECT', text: 'Grupos' }];
+  /** Se puede cambiar a mano; al abrir un chat pasa a la pestaña que le corresponde. */
+  readonly tab = linkedSignal<Tab | undefined, Tab>({ source: () => this.current()?.type, computation: (type) => type ?? lastTab });
+  readonly visible = computed(() => this.conversations().filter((c) => c.type === this.tab()));
   text = '';
 
   constructor() {
     effect(() => void this.open(this.id()));
+    effect(() => void (lastTab = this.tab()));
     this.realtime.messages.pipe(takeUntilDestroyed()).subscribe((m) => this.receive(m));
     this.realtime.reconnected.pipe(takeUntilDestroyed()).subscribe(() => this.open(this.id()));
+  }
+
+  change(value: unknown): void {
+    this.tab.set(value as Tab);
+  }
+
+  unread(type: Tab): boolean {
+    return this.conversations().some((c) => c.type === type && c.unread && c.id !== this.id());
   }
 
   private async open(id?: string): Promise<void> {

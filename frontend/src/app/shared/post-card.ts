@@ -1,4 +1,7 @@
 import { Component, inject, input, linkedSignal, output, signal } from '@angular/core';
+import { IonIcon } from '@ionic/angular';
+import { addIcons } from 'ionicons';
+import { chatbubbleOutline, heart, heartOutline } from 'ionicons/icons';
 import { Api } from '../core/api';
 import { Page, Post, PostComment } from '../core/models';
 import { Ui } from '../core/ui';
@@ -6,15 +9,18 @@ import { KIT } from './ui-kit';
 
 @Component({
   selector: 'app-post',
-  imports: [...KIT],
+  imports: [...KIT, IonIcon],
   template: `
     <article class="card">
-      <app-person [person]="item().author" [detail]="(item().author.headline ?? '') + ' · ' + (item().createdAt | date: 'd MMM')" />
+      <div class="row between top">
+        <app-person class="grow" [person]="item().author" [detail]="(item().author.headline ?? '') + ' · ' + (item().createdAt | date: 'd MMM')" />
+        <span class="tag {{ item().type.toLowerCase() }}">{{ item().type | label }}</span>
+      </div>
       <p class="pre body">{{ item().content }}</p>
       <div class="row">
-        <small>{{ item().type | label }}@if (item().visibility !== 'PUBLIC') { · {{ item().visibility | label }} }</small>
-        <button class="link" [class.on]="item().liked" [attr.aria-pressed]="item().liked" (click)="like()">Me gusta{{ item().likes ? ' (' + item().likes + ')' : '' }}</button>
-        <button class="link" [attr.aria-expanded]="open()" (click)="toggle()">Comentar{{ item().comments ? ' (' + item().comments + ')' : '' }}</button>
+        <button class="act" [class.on]="item().liked" [attr.aria-pressed]="item().liked" (click)="like()"><ion-icon [name]="item().liked ? 'heart' : 'heart-outline'" aria-hidden="true" />Me gusta @if (item().likes) { <b>{{ item().likes }}</b> }</button>
+        <button class="act" [attr.aria-expanded]="open()" (click)="toggle()"><ion-icon name="chatbubble-outline" aria-hidden="true" />Comentar @if (item().comments) { <b>{{ item().comments }}</b> }</button>
+        <small class="grow">@if (item().visibility !== 'PUBLIC') { {{ item().visibility | label }} }</small>
         @if (item().mine) { <button class="link" (click)="remove()">Eliminar</button> }
         @else { <button class="link" (click)="report('POST', item().id)">Denunciar</button> }
       </div>
@@ -36,7 +42,10 @@ import { KIT } from './ui-kit';
         </div>
       }
     </article>`,
-  styles: `.body { margin: 12px 0 8px; } .comments { border-top: 1px solid var(--line); margin-top: 10px; padding-top: 12px; display: grid; gap: 10px; } .comments p { margin: 2px 0; }`,
+  styles: `.body { margin: 14px 0 12px; font-size: 1.06rem; } .top { flex-wrap: nowrap; align-items: flex-start; }
+    .act { display: inline-flex; align-items: center; gap: 6px; background: none; border: 0; padding: 6px 0; margin-right: 8px; font: inherit; font-size: .9rem; color: var(--text); cursor: pointer; }
+    .act ion-icon { font-size: 1.2rem; } .act.on ion-icon { color: var(--heart); }
+    .comments { border-top: 1px solid var(--line); margin-top: 10px; padding-top: 12px; display: grid; gap: 10px; } .comments p { margin: 2px 0; }`,
 })
 export class PostCard {
   private readonly api = inject(Api);
@@ -49,6 +58,10 @@ export class PostCard {
   readonly more = signal(false);
   page = 0;
   text = '';
+
+  constructor() {
+    addIcons({ chatbubbleOutline, heart, heartOutline });
+  }
 
   like(): void {
     const path = `/posts/${this.item().id}/like`;

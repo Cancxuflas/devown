@@ -20,7 +20,8 @@ import { KIT } from '../shared/ui-kit';
     }
     <div class="grid">
       @for (p of list(); track p.id) {
-        <a class="card" [routerLink]="['/proyectos', p.id]">
+        <a class="card lift" [routerLink]="['/proyectos', p.id]">
+          <div class="strip" [appPixels]="p.id"></div>
           <div class="row between"><h3>{{ p.name }}</h3><ion-badge [class.good]="p.status === 'FINISHED'">{{ p.status | label }}</ion-badge></div>
           <small>{{ p.memberCount }} {{ p.memberCount === 1 ? 'miembro' : 'miembros' }}@if (p.dueDate) { · Entrega {{ p.dueDate | date: 'dd/MM' }} }</small>
           @if (p.myStatus === 'PENDING') { <p class="pending"><strong>Tienes condiciones por aceptar</strong></p> }

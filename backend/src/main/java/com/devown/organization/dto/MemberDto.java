@@ -8,6 +8,7 @@ public record MemberDto(
         String userId,
         String displayName,
         String headline,
+        String avatarId,
         String roleId,
         String roleName,
         MembershipStatus status,

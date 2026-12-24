@@ -1,5 +1,6 @@
 package com.devown;
 
+import com.devown.file.model.StoredFile;
 import com.devown.user.model.PlatformRole;
 import com.devown.user.model.User;
 import org.junit.jupiter.api.Test;
@@ -11,7 +12,9 @@ import org.springframework.mock.web.MockMultipartFile;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -49,6 +52,33 @@ class AccessControlTests extends ApiTestBase {
         expect(viewer, "GET", cv, null, 200);
         expect(owner, "PATCH", "/users/me", "{\"cvVisibility\":\"PRIVATE\"}", 200);
         expect(viewer, "GET", cv, null, 404);
+    }
+
+    @Test
+    void avatarFollowsProfileVisibility() throws Exception {
+        Account owner = register("Owner");
+        Account viewer = register("Viewer");
+        String avatar = "/users/" + owner.id() + "/avatar";
+        byte[] png = {(byte) 0x89, 'P', 'N', 'G', '\r', '\n', 0x1A, '\n', 1, 2, 3, 4};
+
+        expect(viewer, "GET", avatar, null, 404);
+        uploadAvatar(owner, "<svg onload=alert(1)>".getBytes(), 400);
+        uploadAvatar(owner, new byte[2 * 1024 * 1024 + 1], 400);
+        uploadAvatar(owner, png, 200);
+        String first = read(viewer, "GET", "/users/" + owner.id(), null, 200, "$.avatarId");
+        mvc.perform(get("/api/v1" + avatar).header("Authorization", "Bearer " + viewer.token()))
+                .andExpect(status().isOk()).andExpect(content().contentType("image/png")).andExpect(content().bytes(png));
+        expect(null, "GET", avatar, null, 401);
+
+        uploadAvatar(owner, png, 200);
+        assertThat((String) read(owner, "GET", "/users/me", null, 200, "$.avatarId")).isNotEqualTo(first);
+        assertThat(mongo.findById(first, StoredFile.class)).isNull(); // la anterior se borra
+
+        expect(owner, "PATCH", "/users/me", "{\"profileVisibility\":\"PRIVATE\"}", 200);
+        expect(viewer, "GET", avatar, null, 404);
+        expect(owner, "GET", avatar, null, 200);
+        expect(owner, "DELETE", "/users/me/avatar", null, 200);
+        expect(owner, "GET", avatar, null, 404);
     }
 
     @Test
@@ -148,6 +178,12 @@ class AccessControlTests extends ApiTestBase {
 
     private static String invite(Account who, String roleId) {
         return "{\"email\":\"" + who.email() + "\",\"roleId\":\"" + roleId + "\"}";
+    }
+
+    private void uploadAvatar(Account who, byte[] content, int expected) throws Exception {
+        mvc.perform(multipart(org.springframework.http.HttpMethod.PUT, "/api/v1/users/me/avatar")
+                .file(new MockMultipartFile("file", "foto.png", "image/png", content))
+                .header("Authorization", "Bearer " + who.token())).andExpect(status().is(expected));
     }
 
     private void upload(Account who, String name, String content, int expected) throws Exception {

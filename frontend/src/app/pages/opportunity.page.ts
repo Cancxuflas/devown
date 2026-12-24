@@ -11,6 +11,7 @@ import { KIT, toCents } from '../shared/ui-kit';
   imports: [...KIT, ApplicationCard],
   template: `
     @if (item(); as o) {
+      <div class="banner" [appPixels]="o.id"></div>
       <div class="head">
         <div><h1>{{ o.title }}</h1><p class="muted">{{ o.organizationName ?? 'Profesional independiente' }}</p></div>
         <ion-badge [class.good]="o.status === 'OPEN'">{{ o.status | label }}</ion-badge>
@@ -19,7 +20,12 @@ import { KIT, toCents } from '../shared/ui-kit';
         <app-person [person]="o.publisher" />
         <p class="pre body">{{ o.description }}</p>
         <div class="row">@for (s of o.skills; track s) { <span class="chip">{{ s }}</span> }</div>
-        <p class="body">{{ o.budgetCents | euros }} · {{ o.freeSlots }} de {{ o.slots }} plazas libres · {{ o.remote ? 'Remoto' : (o.location ?? 'Presencial') }}@if (o.dueDate) { · Hasta el {{ o.dueDate | date: 'd/MM/y' }} }</p>
+        <dl class="facts">
+          <div><dt>Presupuesto</dt><dd>{{ o.budgetCents | euros }}</dd></div>
+          <div><dt>Plazas libres</dt><dd>{{ o.freeSlots }} de {{ o.slots }}</dd></div>
+          <div><dt>Lugar</dt><dd>{{ o.remote ? 'Remoto' : (o.location ?? 'Presencial') }}</dd></div>
+          @if (o.dueDate) { <div><dt>Hasta el</dt><dd>{{ o.dueDate | date: 'd/MM/y' }}</dd></div> }
+        </dl>
         <div class="row">
           @if (o.projectId) { <ion-button [routerLink]="['/proyectos', o.projectId]">Abrir proyecto</ion-button> }
           @if (o.canManage) {
@@ -51,7 +57,7 @@ import { KIT, toCents } from '../shared/ui-kit';
         @empty { <p class="empty">Todavía no hay solicitudes.</p> }
       }
     } @else if (error()) { <p class="empty">{{ error() }}</p> } @else { <p class="empty"><ion-spinner /></p> }`,
-  styles: `.body { margin: 14px 0; }`,
+  styles: `.body { margin: 14px 0; font-size: 1.06rem; } .facts { display: flex; flex-wrap: wrap; gap: 14px 36px; margin: 20px 0; } dt { color: var(--muted); font-size: .84rem; } dd { margin: 0; font-family: var(--display); font-size: 1.9rem; line-height: 1.1; }`,
 })
 export class OpportunityPage {
   private readonly api = inject(Api);

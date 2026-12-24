@@ -16,6 +16,7 @@ public record MeResponse(
         String headline,
         String bio,
         String location,
+        String avatarId,
         List<String> skills,
         List<PortfolioLink> portfolio,
         boolean hasCv,

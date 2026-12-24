@@ -22,7 +22,7 @@ import { KIT } from '../shared/ui-kit';
         <div class="row"><ion-button (click)="answer(i, 'accept')">Aceptar</ion-button><ion-button fill="outline" (click)="answer(i, 'decline')">Rechazar</ion-button></div></section>
     }
     <div class="grid">
-      @for (o of list(); track o.id) { <a class="card" [routerLink]="['/organizaciones', o.id]"><h3>{{ o.name }}</h3><small>{{ o.myRoleName | label }} · Plan {{ o.plan }}</small><p class="d">{{ o.description }}</p></a> }
+      @for (o of list(); track o.id) { <a class="card lift" [routerLink]="['/organizaciones', o.id]"><div class="strip" [appPixels]="o.id"></div><h3>{{ o.name }}</h3><small>{{ o.myRoleName | label }} · Plan {{ o.plan }}</small><p class="d">{{ o.description }}</p></a> }
     </div>
     @if (loaded() && !list().length) { <p class="empty">No perteneces a ninguna organización.</p> }`,
   styles: `a.card { text-decoration: none; } .d { margin: 10px 0 0; }`,

@@ -41,11 +41,13 @@ import { KIT, toCents } from '../shared/ui-kit';
     }
     <div class="grid">
       @for (o of list(); track o.id) {
-        <article class="card">
+        <article class="card lift">
+          <div class="strip" [appPixels]="o.id"></div>
           <h3>{{ o.title }}</h3>
           <small>{{ o.organizationName ?? o.publisher.displayName }}</small>
-          <p class="skills">{{ o.skills.join(' · ') }}</p>
-          <p>{{ o.budgetCents | euros }} · {{ o.freeSlots }} {{ o.freeSlots === 1 ? 'plaza' : 'plazas' }}{{ o.remote ? ' · Remoto' : '' }}</p>
+          <p class="figure">{{ o.budgetCents | euros }}</p>
+          <p>{{ o.freeSlots }} {{ o.freeSlots === 1 ? 'plaza' : 'plazas' }}{{ o.remote ? ' · Remoto' : '' }}</p>
+          <div class="row skills">@for (s of o.skills; track s) { <span class="chip">{{ s }}</span> }</div>
           <div class="row between foot">
             <span>@if (o.myApplication) { <ion-badge>Solicitud {{ o.myApplication | label }}</ion-badge> } @else if (o.status !== 'OPEN') { <ion-badge>{{ o.status | label }}</ion-badge> }</span>
             <ion-button [routerLink]="['/oportunidades', o.id]">Ver proyecto</ion-button>
@@ -55,7 +57,7 @@ import { KIT, toCents } from '../shared/ui-kit';
     </div>
     @if (loaded() && !list().length) { <p class="empty">{{ tab() === 'mine' ? 'Todavía no has publicado ninguna oportunidad.' : 'No hay oportunidades con esos filtros.' }}</p> }
     @if (more()) { <ion-button class="more" fill="outline" expand="block" (click)="load(page + 1)">Cargar más</ion-button> }`,
-  styles: `.chips { margin: 12px 0; } .skills { margin: 10px 0 4px; text-transform: capitalize; } .foot { margin-top: auto; } .more { margin-top: 12px; } button.chip { text-transform: capitalize; }`,
+  styles: `.chips { margin: 12px 0; } .skills { margin: 2px 0 16px; gap: 6px; } .figure { margin: 12px 0 0; } .foot { margin-top: auto; } .more { margin-top: 12px; } button.chip { text-transform: capitalize; }`,
 })
 export class OpportunitiesPage {
   private readonly api = inject(Api);

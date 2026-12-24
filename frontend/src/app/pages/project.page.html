@@ -1,6 +1,7 @@
 @if (project(); as p) {
+  <div class="banner" [appPixels]="p.id"></div>
   <div class="head">
-    <h1>Proyecto compartido</h1>
+    <h1>{{ p.name }}</h1>
     @if (p.myStatus === 'ACTIVE') {
       <div class="row">
         <ion-button fill="outline" (click)="openChat()">Chat</ion-button>
@@ -9,7 +10,6 @@
     }
   </div>
   <section class="card">
-    <h3>{{ p.name }}</h3>
     <small>@if (p.members.length) { {{ active().length }} {{ active().length === 1 ? 'miembro' : 'miembros' }} · }{{ p.status | label }}@if (p.dueDate) { · Entrega {{ p.dueDate | date: 'dd/MM/y' }} }</small>
     @if (p.myStatus === 'ACTIVE') {
       <div class="bar" role="progressbar" [attr.aria-valuenow]="progress()" aria-valuemin="0" aria-valuemax="100" aria-label="Progreso"><i [style.width.%]="progress()"></i></div>
@@ -61,8 +61,8 @@
         }
         <div class="board">
           @for (c of columns; track c.state) {
-            <section class="column" (dragover)="$event.preventDefault()" (drop)="drop($event, c.state)">
-              <h3>{{ c.name }}</h3>
+            <section class="column {{ c.state.toLowerCase() }}" (dragover)="$event.preventDefault()" (drop)="drop($event, c.state)">
+              <h3>{{ c.name }} <span>{{ inColumn(c.state).length }}</span></h3>
               @for (t of inColumn(c.state); track t.id) {
                 <article class="task" [draggable]="t.canMove" (dragstart)="$event.dataTransfer?.setData('text/plain', t.id)">
                   <strong>{{ t.title }}</strong>

@@ -1,7 +1,9 @@
 package com.devown.auth;
 
+import com.devown.auth.dto.AuthConfigResponse;
 import com.devown.auth.dto.AuthResponse;
 import com.devown.auth.dto.ForgotPasswordRequest;
+import com.devown.auth.dto.GoogleLoginRequest;
 import com.devown.auth.dto.LoginRequest;
 import com.devown.auth.dto.RefreshRequest;
 import com.devown.auth.dto.RegisterRequest;
@@ -11,6 +13,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -36,6 +39,18 @@ public class AuthController {
     @Operation(summary = "Iniciar sesión")
     public AuthResponse login(@Valid @RequestBody LoginRequest request) {
         return service.login(request);
+    }
+
+    @GetMapping("/config")
+    @Operation(summary = "Opciones de acceso disponibles")
+    public AuthConfigResponse config() {
+        return service.config();
+    }
+
+    @PostMapping("/google")
+    @Operation(summary = "Entrar o crear cuenta con Google")
+    public AuthResponse google(@Valid @RequestBody GoogleLoginRequest request) {
+        return service.google(request);
     }
 
     @PostMapping("/refresh")

@@ -20,6 +20,8 @@
     "@capacitor/core": "^9.2.1",
     "@capacitor/filesystem": "^9.0.0",
     "@capacitor/share": "^9.0.3",
+    "@fontsource-variable/ibm-plex-sans": "^5.3.1",
+    "@fontsource/jersey-20": "^5.3.1",
     "@ionic/angular": "^9.1.2",
     "@stomp/stompjs": "^7.5.0",
     "ionicons": "^8.1.1",

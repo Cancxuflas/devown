@@ -32,13 +32,14 @@ import java.util.stream.Collectors;
 
 /**
  * Almacenamiento privado. Este servicio no decide quién puede leer un archivo: lo comprueba antes
- * el módulo al que pertenece (perfil para los CV, proyecto para los entregables).
+ * el módulo al que pertenece (perfil para los CV y las fotos, proyecto para los entregables).
  */
 @Slf4j
 @Service
 public class FileService {
 
     static final long MAX_CV_BYTES = 5L * 1024 * 1024;
+    static final long MAX_AVATAR_BYTES = 2L * 1024 * 1024;
     static final long MAX_DELIVERABLE_BYTES = 10L * 1024 * 1024;
     private static final Set<String> DELIVERABLE_EXTENSIONS = Set.of(
             "pdf", "zip", "png", "jpg", "jpeg", "webp", "txt", "md", "csv", "docx", "xlsx", "pptx", "fig");
@@ -61,6 +62,15 @@ public class FileService {
             throw new UncheckedIOException(e);
         }
         return store(ownerId, null, FileKind.CV, file, MediaType.APPLICATION_PDF_VALUE);
+    }
+
+    public StoredFile storeAvatar(String ownerId, MultipartFile file) {
+        checkSize(file, MAX_AVATAR_BYTES);
+        try (InputStream in = file.getInputStream()) {
+            return store(ownerId, null, FileKind.AVATAR, file, imageType(in.readNBytes(12)));
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
     }
 
     public StoredFile storeDeliverable(String ownerId, String projectId, MultipartFile file) {
@@ -122,6 +132,21 @@ public class FileService {
         stored.setSize(file.getSize());
         stored.setStorageKey(key);
         return files.save(stored);
+    }
+
+    /** El tipo se decide por el contenido, no por lo que declara el navegador. */
+    private static String imageType(byte[] head) {
+        String text = new String(head, StandardCharsets.ISO_8859_1);
+        if (text.startsWith("\u00FF\u00D8\u00FF")) {
+            return MediaType.IMAGE_JPEG_VALUE;
+        }
+        if (text.startsWith("\u0089PNG\r\n")) {
+            return MediaType.IMAGE_PNG_VALUE;
+        }
+        if (text.startsWith("RIFF") && text.startsWith("WEBP", 8)) {
+            return "image/webp";
+        }
+        throw ApiException.badRequest("INVALID_FILE_TYPE", "La foto debe ser una imagen JPG, PNG o WebP");
     }
 
     private static void checkSize(MultipartFile file, long max) {

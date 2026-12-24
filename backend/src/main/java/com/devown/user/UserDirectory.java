@@ -33,10 +33,10 @@ public class UserDirectory {
     }
 
     public static PersonDto unknown(String id) {
-        return new PersonDto(id, "Usuario no disponible", null);
+        return new PersonDto(id, "Usuario no disponible", null, null);
     }
 
     public static PersonDto toPerson(User u) {
-        return new PersonDto(u.getId(), u.getDisplayName(), u.getHeadline());
+        return new PersonDto(u.getId(), u.getDisplayName(), u.getHeadline(), u.getAvatarFileId());
     }
 }

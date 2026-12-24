@@ -2,33 +2,36 @@ import { Component, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { IonIcon } from '@ionic/angular';
 import { addIcons } from 'ionicons';
-import { briefcaseOutline, chatbubbleOutline, homeOutline, peopleOutline, searchOutline } from 'ionicons/icons';
+import {
+  briefcaseOutline, businessOutline, chatbubbleOutline, fileTrayOutline, homeOutline, notificationsOutline, peopleOutline, personOutline, searchOutline,
+  settingsOutline, shieldOutline, sparklesOutline,
+} from 'ionicons/icons';
 import { Realtime } from '../core/realtime';
 import { Session } from '../core/session';
+import { Avatar } from '../shared/ui-kit';
 
 @Component({
   selector: 'app-shell',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, IonIcon],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, IonIcon, Avatar],
   template: `
     <aside class="side">
-      <a class="brand" routerLink="/inicio">devown_</a>
+      <a class="brand" routerLink="/inicio" aria-label="Devown, inicio">devown<i class="cursor">_</i></a>
       <nav aria-label="Principal">
-        <p>RED PROFESIONAL</p>
-        @for (l of links; track l.path) { <a [routerLink]="l.path" routerLinkActive="on">{{ l.text }}</a> }
+        @for (l of links; track l.path) { <a [routerLink]="l.path" routerLinkActive="on"><ion-icon [name]="l.icon" aria-hidden="true" />{{ l.text }}</a> }
         <hr />
-        <a routerLink="/perfil" routerLinkActive="on" [routerLinkActiveOptions]="{ exact: true }">Mi perfil</a>
-        <a routerLink="/configuracion" routerLinkActive="on">Configuración</a>
-        @if (session.user()?.role === 'ADMIN') { <a routerLink="/administracion" routerLinkActive="on">Administración</a> }
+        <a routerLink="/perfil" routerLinkActive="on" [routerLinkActiveOptions]="{ exact: true }"><ion-icon name="person-outline" aria-hidden="true" />Mi perfil</a>
+        <a routerLink="/configuracion" routerLinkActive="on"><ion-icon name="settings-outline" aria-hidden="true" />Configuración</a>
+        @if (session.user()?.role === 'ADMIN') { <a routerLink="/administracion" routerLinkActive="on"><ion-icon name="shield-outline" aria-hidden="true" />Administración</a> }
       </nav>
     </aside>
     <div class="main">
       <header class="top">
-        <a class="brand" routerLink="/inicio">devown_</a>
+        <a class="brand" routerLink="/inicio" aria-label="Devown, inicio">devown<i class="cursor">_</i></a>
         <span class="crumb">Espacio personal / {{ session.user()?.displayName }}</span>
         <nav aria-label="Cuenta">
           <a class="only-mobile" routerLink="/solicitudes">Solicitudes</a>
-          <a routerLink="/avisos">Avisos @if (realtime.unread()) { <b class="count">{{ realtime.unread() }}</b> }</a>
-          <a routerLink="/configuracion">Mi cuenta</a>
+          <a class="bell" routerLink="/avisos"><ion-icon name="notifications-outline" aria-hidden="true" />Avisos @if (realtime.unread()) { <b class="count">{{ realtime.unread() }}</b> }</a>
+          <a routerLink="/perfil" aria-label="Mi perfil" title="Mi perfil"><app-avatar [name]="session.user()?.displayName ?? ''" [person]="session.user()" /></a>
         </nav>
       </header>
       <main class="scroll"><div class="page"><router-outlet /></div></main>
@@ -44,9 +47,10 @@ export class Shell {
   readonly session = inject(Session);
   readonly realtime = inject(Realtime);
   readonly links = [
-    { path: '/inicio', text: 'Inicio' }, { path: '/oportunidades', text: 'Oportunidades' }, { path: '/profesionales', text: 'Profesionales' },
-    { path: '/red', text: 'Mi red' }, { path: '/mensajes', text: 'Mensajes' }, { path: '/proyectos', text: 'Mis proyectos' },
-    { path: '/solicitudes', text: 'Solicitudes' }, { path: '/organizaciones', text: 'Organizaciones' },
+    { path: '/inicio', text: 'Inicio', icon: 'home-outline' }, { path: '/oportunidades', text: 'Oportunidades', icon: 'sparkles-outline' },
+    { path: '/profesionales', text: 'Profesionales', icon: 'search-outline' }, { path: '/red', text: 'Mi red', icon: 'people-outline' },
+    { path: '/mensajes', text: 'Mensajes', icon: 'chatbubble-outline' }, { path: '/proyectos', text: 'Mis proyectos', icon: 'briefcase-outline' },
+    { path: '/solicitudes', text: 'Solicitudes', icon: 'file-tray-outline' }, { path: '/organizaciones', text: 'Organizaciones', icon: 'business-outline' },
   ];
   readonly tabs = [
     { path: '/inicio', text: 'Inicio', icon: 'home-outline' }, { path: '/oportunidades', text: 'Explorar', icon: 'search-outline' },
@@ -55,6 +59,9 @@ export class Shell {
   ];
 
   constructor() {
-    addIcons({ briefcaseOutline, chatbubbleOutline, homeOutline, peopleOutline, searchOutline });
+    addIcons({
+      briefcaseOutline, businessOutline, chatbubbleOutline, fileTrayOutline, homeOutline, notificationsOutline, peopleOutline, personOutline, searchOutline,
+      settingsOutline, shieldOutline, sparklesOutline,
+    });
   }
 }

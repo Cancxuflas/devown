@@ -37,7 +37,7 @@ import { KIT } from '../shared/ui-kit';
       }
       @for (m of members(); track m.userId) {
         <section class="card row between">
-          <app-person [person]="{ id: m.userId, displayName: m.displayName, headline: m.headline }" />
+          <app-person [person]="{ id: m.userId, displayName: m.displayName, headline: m.headline, avatarId: m.avatarId }" />
           <div class="row">
             @if (m.status === 'INVITED') { <ion-badge>Invitación pendiente</ion-badge> }
             @if (can('MEMBERS_MANAGE_ROLES') && m.userId !== o.ownerId && m.userId !== session.userId && m.status === 'ACTIVE') {

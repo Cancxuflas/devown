@@ -12,6 +12,7 @@ public record ProfileResponse(
         String headline,
         String bio,
         String location,
+        String avatarId,
         List<String> skills,
         List<PortfolioLink> portfolio,
         boolean cvAvailable,

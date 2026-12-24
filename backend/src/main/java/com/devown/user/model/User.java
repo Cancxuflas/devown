@@ -26,7 +26,15 @@ public class User {
     @Indexed(unique = true)
     private String email;
 
+    /** Null si la cuenta solo entra con Google. */
     private String passwordHash;
+
+    /** Identificador de la cuenta de Google vinculada: no cambia aunque cambie su correo. */
+    @Indexed(unique = true, sparse = true)
+    private String googleId;
+
+    /** Se ha demostrado que el correo es suyo, con Google o con un código enviado a él. */
+    private boolean emailVerified;
 
     private String displayName;
     private String headline;
@@ -38,6 +46,9 @@ public class User {
 
     /** Referencia al PDF del currículum. */
     private String cvFileId;
+
+    /** Referencia a la foto de perfil. Cambia con cada foto nueva. */
+    private String avatarFileId;
 
     private Visibility profileVisibility = Visibility.PUBLIC;
     private Visibility cvVisibility = Visibility.CONTACTS;

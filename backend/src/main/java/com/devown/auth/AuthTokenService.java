@@ -37,6 +37,13 @@ public class AuthTokenService {
                 Instant.now().plus(props.jwt().refreshDays(), ChronoUnit.DAYS));
     }
 
+    /** Ya se ha pedido un código en el último minuto: evita que se use para llenar de correos a alguien. */
+    public boolean resetRequestedRecently(String userId) {
+        return mongo.exists(Query.query(Criteria.where("userId").is(userId)
+                .and("type").is(TokenType.PASSWORD_RESET)
+                .and("createdAt").gt(Instant.now().minus(1, ChronoUnit.MINUTES))), AuthToken.class);
+    }
+
     public String issuePasswordReset(String userId) {
         return issue(userId, TokenType.PASSWORD_RESET,
                 Instant.now().plus(props.jwt().resetMinutes(), ChronoUnit.MINUTES));

@@ -379,6 +379,7 @@ public class OrganizationService {
                     m.getUserId(),
                     u != null ? u.getDisplayName() : null,
                     u != null ? u.getHeadline() : null,
+                    u != null ? u.getAvatarFileId() : null,
                     m.getRoleId(),
                     r != null ? r.getName() : null,
                     m.getStatus(),

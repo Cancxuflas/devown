@@ -102,6 +102,27 @@ public class UserService {
         return UserMapper.toMe(u);
     }
 
+    /** Sustituye la foto de perfil (o la quita, con null) y borra la anterior. */
+    public MeResponse replaceAvatar(String userId, String fileId) {
+        User u = getOrThrow(userId);
+        String previous = u.getAvatarFileId();
+        u.setAvatarFileId(fileId);
+        u = users.save(u);
+        if (previous != null) {
+            files.delete(previous);
+        }
+        return UserMapper.toMe(u);
+    }
+
+    /** La foto la ve quien puede ver el perfil. */
+    public String visibleAvatarFileId(String targetId, String viewerId) {
+        User target = requireVisible(targetId, viewerId);
+        if (target.getAvatarFileId() == null) {
+            throw ApiException.notFound("AVATAR_NOT_AVAILABLE", "No hay foto de perfil");
+        }
+        return target.getAvatarFileId();
+    }
+
     public String visibleCvFileId(String targetId, String viewerId) {
         User target = requireVisible(targetId, viewerId);
         if (target.getCvFileId() == null || !canSee(target.getCvVisibility(), target, viewerId)) {

@@ -2,8 +2,10 @@
 .sub { margin-bottom: 12px; h2 { margin: 0; } }
 .actions { margin-top: 10px; }
 .board { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
-.column { background: var(--soft); border: 1px solid var(--line); border-radius: 4px; padding: 12px; min-height: 140px; }
-.task { background: var(--card); border: 1px solid var(--line); border-radius: 4px; padding: 10px; margin-top: 8px;
+.column { background: var(--soft); border-top: 6px solid var(--orange); padding: 12px; min-height: 140px; h3 { display: flex; justify-content: space-between; } h3 span { font-family: var(--display); font-size: 1.5rem; line-height: 1; } }
+.in_progress { border-color: var(--lilac); }
+.done { border-color: var(--lime); }
+.task { background: var(--card); border: 1.5px solid var(--edge); border-radius: 2px; padding: 12px; margin-top: 8px;
   strong { font-weight: 500; } small { display: block; } p { margin: 6px 0 0; font-size: .86rem; } .row { margin-top: 6px; } }
 .task[draggable='true'] { cursor: grab; }
 .perms { margin: 12px 0 4px; gap: 8px 20px; }

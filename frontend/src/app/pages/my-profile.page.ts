@@ -1,6 +1,8 @@
 import { Component, inject, signal } from '@angular/core';
+import { Router } from '@angular/router';
 import { Api } from '../core/api';
 import { Me } from '../core/models';
+import { squarePhoto } from '../core/photos';
 import { Session } from '../core/session';
 import { Ui } from '../core/ui';
 import { KIT } from '../shared/ui-kit';
@@ -9,7 +11,16 @@ import { KIT } from '../shared/ui-kit';
   selector: 'app-my-profile',
   imports: [...KIT],
   template: `
-    <div class="head"><h1>Mi perfil</h1><ion-button fill="outline" [routerLink]="['/perfil', session.userId]">Ver como los demás</ion-button></div>
+    <div class="head"><h1>Editar perfil</h1><ion-button fill="outline" routerLink="/perfil">Volver</ion-button></div>
+    <section class="card row photo">
+      <app-avatar class="big" [name]="session.user()?.displayName ?? ''" [person]="session.user()" />
+      <div class="grow">
+        <h3>Foto de perfil</h3>
+        <p class="muted">JPG, PNG o WebP. Se recorta en cuadrado y la ve quien puede ver tu perfil.</p>
+        <input class="file" type="file" accept="image/jpeg,image/png,image/webp" aria-label="Foto de perfil" [disabled]="busyPhoto()" (change)="uploadPhoto($event)" />
+      </div>
+      @if (session.user()?.avatarId) { <ion-button fill="outline" (click)="removePhoto()">Quitar foto</ion-button> }
+    </section>
     <form class="card form" (ngSubmit)="save()">
       <ion-input label="Nombre" labelPlacement="stacked" fill="outline" name="name" maxlength="80" [(ngModel)]="f.displayName" />
       <ion-input label="Titular" labelPlacement="stacked" fill="outline" name="headline" maxlength="120" [(ngModel)]="f.headline" />
@@ -38,13 +49,15 @@ import { KIT } from '../shared/ui-kit';
 export class MyProfilePage {
   private readonly api = inject(Api);
   private readonly ui = inject(Ui);
+  private readonly router = inject(Router);
   readonly session = inject(Session);
   readonly busy = signal(false);
+  readonly busyPhoto = signal(false);
   f = this.toForm(this.session.user()!);
 
   async save(): Promise<void> {
     this.busy.set(true);
-    await this.ui.run(async () => {
+    const saved = await this.ui.run(async () => {
       const portfolio = this.f.portfolio.split('\n').map((l) => l.trim()).filter(Boolean).map((line) => {
         const [title, url] = line.includes('|') ? line.split('|').map((x) => x.trim()) : [line, line];
         return { title, url };
@@ -53,9 +66,28 @@ export class MyProfilePage {
         ...this.f, portfolio, skills: this.f.skills.split(',').map((s) => s.trim()).filter(Boolean),
       });
       this.session.updateUser(me);
-      this.f = this.toForm(me);
     }, 'Perfil actualizado');
     this.busy.set(false);
+    if (saved) this.router.navigateByUrl('/perfil');
+  }
+
+  async uploadPhoto(event: Event): Promise<void> {
+    const field = event.target as HTMLInputElement;
+    const file = field.files?.[0];
+    if (!file) return;
+    this.busyPhoto.set(true);
+    await this.ui.run(async () => {
+      const data = new FormData();
+      data.append('file', await squarePhoto(file), 'foto.jpg');
+      this.session.updateUser(await this.api.put<Me>('/users/me/avatar', data));
+    }, 'Foto actualizada');
+    field.value = '';
+    this.busyPhoto.set(false);
+  }
+
+  async removePhoto(): Promise<void> {
+    if (!(await this.ui.confirm('Quitar foto', 'Se mostrarán tus iniciales en su lugar.', 'Quitar'))) return;
+    this.ui.run(async () => this.session.updateUser(await this.api.delete<Me>('/users/me/avatar')), 'Foto eliminada');
   }
 
   upload(event: Event): void {

@@ -1,7 +1,10 @@
-import { Component, effect, inject, input, signal } from '@angular/core';
+import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { Router } from '@angular/router';
+import { IonIcon } from '@ionic/angular';
+import { addIcons } from 'ionicons';
+import { brushOutline, settingsOutline } from 'ionicons/icons';
 import { Api } from '../core/api';
-import { Conversation, HistoryItem, Page, Post, Profile, Relation, Review, Stats } from '../core/models';
+import { Conversation, HistoryItem, MyStats, Page, Post, Profile, Relation, Review, Stats } from '../core/models';
 import { Session } from '../core/session';
 import { Ui } from '../core/ui';
 import { PostCard } from '../shared/post-card';
@@ -9,18 +12,24 @@ import { KIT } from '../shared/ui-kit';
 
 @Component({
   selector: 'app-profile',
-  imports: [...KIT, PostCard],
+  imports: [...KIT, PostCard, IonIcon],
   template: `
     @if (profile(); as p) {
-      <h1>Perfil profesional</h1>
+      @if (mine()) {
+        <div class="head"><h1>Mi perfil</h1>
+          <div class="row">
+            <a class="icon" routerLink="/perfil/editar" aria-label="Editar perfil" title="Editar perfil"><ion-icon name="brush-outline" aria-hidden="true" /></a>
+            <a class="icon" routerLink="/configuracion" aria-label="Configuración" title="Configuración"><ion-icon name="settings-outline" aria-hidden="true" /></a>
+          </div>
+        </div>
+      } @else { <h1>Perfil profesional</h1> }
       <section class="card cover">
-        <div class="band"></div>
-        <div class="row"><app-avatar [name]="p.displayName" /><div><h3>{{ p.displayName }}</h3><small>{{ p.headline }}@if (p.location) { · {{ p.location }} }</small></div></div>
+        <div class="band" [appPixels]="p.id" [size]="64"></div>
+        <div class="row who"><app-avatar class="big" [name]="p.displayName" [person]="p" /><div><h2>{{ p.displayName }}</h2><small>{{ p.headline }}@if (p.location) { · {{ p.location }} }</small></div></div>
         @if (stats(); as s) {
           <p class="stats">{{ s.followers }} seguidores · {{ s.following }} seguidos · {{ s.completedProjects }} proyectos@if (s.rating !== null) { · {{ s.rating | number: '1.0-1' }}/5 ({{ s.reviews }}) }</p>
         }
-        @if (mine()) { <ion-button routerLink="/perfil">Editar perfil</ion-button> }
-        @else if (relation(); as r) {
+        @if (!mine() && relation(); as r) {
           <div class="row">
             @if (r.blockedByMe) { <ion-button fill="outline" (click)="block(p, false)">Desbloquear</ion-button> }
             @else {
@@ -42,6 +51,23 @@ import { KIT } from '../shared/ui-kit';
       }
       @if (p.cvAvailable) {
         <section class="card row between cv"><div><h3>Currículum profesional</h3><small>PDF</small></div><ion-button fill="outline" (click)="cv(p)">Ver CV</ion-button></section>
+      } @else if (mine()) {
+        <section class="card row between cv"><div><h3>Currículum profesional</h3><small>Todavía no has subido ninguno.</small></div><ion-button fill="outline" routerLink="/perfil/editar">Subir CV</ion-button></section>
+      }
+      @if (mine()) {
+        <h2>Mis estadísticas</h2>
+        @if (myStats(); as s) {
+          <div class="tiles">
+            <div class="card"><strong>{{ s.profile.completedProjects }}</strong><small>Proyectos terminados</small></div>
+            <div class="card"><strong>{{ s.activeProjects }}</strong><small>Proyectos activos</small></div>
+            <div class="card"><strong>{{ s.profile.rating === null ? '—' : (s.profile.rating | number: '1.0-1') }}</strong><small>Nota media</small></div>
+            <div class="card"><strong>{{ s.applicationsAccepted }} / {{ s.applicationsSent }}</strong><small>Solicitudes aceptadas</small></div>
+            <div class="card"><strong>{{ s.agreedCents | euros }}</strong><small>Remuneración acordada</small></div>
+            <div class="card"><strong>{{ s.profile.followers }}</strong><small>Seguidores</small></div>
+          </div>
+        } @else if (!session.pro()) {
+          <p class="muted">Las estadísticas son del plan Pro. Puedes probarlo en <a routerLink="/configuracion">Configuración</a>.</p>
+        }
       }
       <h2>Historial de colaboraciones</h2>
       @for (h of history(); track $index) {
@@ -53,16 +79,22 @@ import { KIT } from '../shared/ui-kit';
       }
       @if (posts().length) { <h2>Publicaciones</h2> @for (x of posts(); track x.id) { <app-post [post]="x" (removed)="load(p.id)" /> } }
     } @else if (error()) { <p class="empty">{{ error() }}</p> } @else { <p class="empty"><ion-spinner /></p> }`,
-  styles: `.cover { padding-top: 0; overflow: hidden; } .band { background: var(--ink); height: 44px; margin: 0 -16px 14px; } .stats { margin: 12px 0; } .cv { margin-top: 20px; }`,
+  styles: `.cover { padding-top: 0; overflow: hidden; } .band { height: 128px; margin: 0 -18px; border-bottom: 1.5px solid var(--edge); }
+    .who { align-items: flex-end; margin-top: -36px; } .who h2 { margin: 48px 0 2px; font: 400 2.4rem/1 var(--display); } .stats { margin: 12px 0; } .cv { margin-top: 20px; }
+    .icon { display: grid; place-items: center; width: 42px; height: 42px; border: 1.5px solid var(--edge); border-radius: 2px; background: var(--card); font-size: 1.25rem; } .icon:hover { background: var(--lime); color: #22231e; }
+    .tiles { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); } .tiles .card { margin: 0; } .tiles strong { display: block; font: 400 2.6rem/1 var(--display); }`,
 })
 export class ProfilePage {
   private readonly api = inject(Api);
   private readonly ui = inject(Ui);
   private readonly router = inject(Router);
-  private readonly session = inject(Session);
-  readonly id = input.required<string>();
+  readonly session = inject(Session);
+  /** Sin id en la ruta es mi propio perfil. */
+  readonly id = input<string>();
+  readonly userId = computed(() => this.id() ?? this.session.userId);
   readonly profile = signal<Profile | null>(null);
   readonly stats = signal<Stats | null>(null);
+  readonly myStats = signal<MyStats | null>(null);
   readonly relation = signal<Relation | null>(null);
   readonly history = signal<HistoryItem[]>([]);
   readonly reviews = signal<Review[]>([]);
@@ -71,23 +103,29 @@ export class ProfilePage {
   readonly contactText = { NONE: 'Añadir contacto', SENT: 'Cancelar solicitud', RECEIVED: 'Aceptar contacto', ACCEPTED: 'Quitar contacto' };
 
   constructor() {
-    effect(() => void this.load(this.id()));
+    addIcons({ brushOutline, settingsOutline });
+    effect(() => {
+      const id = this.userId();
+      untracked(() => void this.load(id));
+    });
   }
 
   mine(): boolean {
-    return this.id() === this.session.userId;
+    return this.userId() === this.session.userId;
   }
 
   async load(id: string): Promise<void> {
     this.error.set('');
     this.profile.set(null);
+    this.myStats.set(null);
+    if (this.mine() && this.session.pro()) this.ui.run(async () => this.myStats.set(await this.api.get<MyStats>('/stats/me')));
     try {
       const [profile, stats, relation, history, reviews, posts] = await Promise.all([
         this.api.get<Profile>(`/users/${id}`), this.api.get<Stats>(`/users/${id}/stats`), this.api.get<Relation>(`/network/users/${id}`),
         this.api.get<Page<HistoryItem>>(`/users/${id}/history`), this.api.get<Page<Review>>(`/users/${id}/reviews`, { size: 10 }),
         this.api.get<Page<Post>>('/posts', { author: id, size: 5 }),
       ]);
-      if (id !== this.id()) return;
+      if (id !== this.userId()) return;
       this.stats.set(stats);
       this.relation.set(relation);
       this.history.set(history.content);

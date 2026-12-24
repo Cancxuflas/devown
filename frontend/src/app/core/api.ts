@@ -38,9 +38,13 @@ export class Api {
     return firstValueFrom(this.http.delete<T>(API + path));
   }
 
+  blob(path: string): Promise<Blob> {
+    return firstValueFrom(this.http.get(API + path, { responseType: 'blob' }));
+  }
+
   /** Los archivos son privados: se piden con el token y no con un enlace. */
   async download(path: string, fileName: string): Promise<void> {
-    const blob = await firstValueFrom(this.http.get(API + path, { responseType: 'blob' }));
+    const blob = await this.blob(path);
     if (Capacitor.isNativePlatform()) {
       const [{ Filesystem, Directory }, { Share }] = await Promise.all([import('@capacitor/filesystem'), import('@capacitor/share')]);
       const data = await new Promise<string>((resolve, reject) => {

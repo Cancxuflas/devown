@@ -1,15 +1,15 @@
 export type Visibility = 'PUBLIC' | 'CONTACTS' | 'PRIVATE';
 export interface Page<T> { content: T[]; page: number; size: number; totalElements: number; totalPages: number }
-export interface Person { id: string; displayName: string; headline: string | null }
+export interface Person { id: string; displayName: string; headline: string | null; avatarId: string | null }
 export interface PortfolioLink { title: string; url: string }
 export interface Me {
-  id: string; email: string; displayName: string; headline: string | null; bio: string | null; location: string | null;
+  id: string; email: string; displayName: string; headline: string | null; bio: string | null; location: string | null; avatarId: string | null;
   skills: string[]; portfolio: PortfolioLink[]; hasCv: boolean; profileVisibility: Visibility; cvVisibility: Visibility;
   role: 'USER' | 'ADMIN'; plan: 'FREE' | 'PRO';
 }
 export interface Auth { accessToken: string; refreshToken: string; user: Me }
 export interface Profile {
-  id: string; displayName: string; headline: string | null; bio: string | null; location: string | null;
+  id: string; displayName: string; headline: string | null; bio: string | null; location: string | null; avatarId: string | null;
   skills: string[]; portfolio: PortfolioLink[]; cvAvailable: boolean;
 }
 export interface Stats { followers: number; following: number; completedProjects: number; rating: number | null; reviews: number }
@@ -80,7 +80,7 @@ export interface Organization {
   myPermissions: OrgPermission[];
 }
 export interface OrgRole { id: string; name: string; permissions: OrgPermission[]; system: boolean }
-export interface OrgMember { userId: string; displayName: string; headline: string | null; roleId: string; roleName: string; status: 'ACTIVE' | 'INVITED' }
+export interface OrgMember { userId: string; displayName: string; headline: string | null; avatarId: string | null; roleId: string; roleName: string; status: 'ACTIVE' | 'INVITED' }
 export interface OrgInvitation { organizationId: string; organizationName: string; roleName: string }
 export interface Report {
   id: string; reporter: Person; targetType: string; targetOwner: Person; excerpt: string; reason: string; status: string; createdAt: string;
