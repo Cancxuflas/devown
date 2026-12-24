@@ -11,7 +11,9 @@ import org.springframework.data.mongodb.core.mapping.Document;
 
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 
 @Document("users")
 @Getter
@@ -43,6 +45,9 @@ public class User {
 
     private List<String> skills = new ArrayList<>();
     private List<PortfolioLink> portfolio = new ArrayList<>();
+
+    /** Enlaces a sus perfiles en otros sitios. Solo están los activados. */
+    private Map<ConnectionType, String> connections = new EnumMap<>(ConnectionType.class);
 
     /** Referencia al PDF del currículum. */
     private String cvFileId;

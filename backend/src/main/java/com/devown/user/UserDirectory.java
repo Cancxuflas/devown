@@ -28,6 +28,10 @@ public class UserDirectory {
                 .collect(Collectors.toMap(User::getId, UserDirectory::toPerson));
     }
 
+    public List<String> skills(String id) {
+        return users.findById(id).map(User::getSkills).orElse(List.of());
+    }
+
     public PersonDto one(String id) {
         return byIds(List.of(id)).getOrDefault(id, unknown(id));
     }

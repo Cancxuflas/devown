@@ -4,11 +4,12 @@ import { Api } from '../core/api';
 import { Application, Conversation, Opportunity, Page } from '../core/models';
 import { Ui } from '../core/ui';
 import { ApplicationCard } from '../shared/application-card';
+import { Match } from '../shared/match';
 import { KIT, toCents } from '../shared/ui-kit';
 
 @Component({
   selector: 'app-opportunity',
-  imports: [...KIT, ApplicationCard],
+  imports: [...KIT, ApplicationCard, Match],
   template: `
     @if (item(); as o) {
       <div class="banner" [appPixels]="o.id"></div>
@@ -19,7 +20,7 @@ import { KIT, toCents } from '../shared/ui-kit';
       <section class="card">
         <app-person [person]="o.publisher" />
         <p class="pre body">{{ o.description }}</p>
-        <div class="row">@for (s of o.skills; track s) { <span class="chip">{{ s }}</span> }</div>
+        <app-match [opportunity]="o" />
         <dl class="facts">
           <div><dt>Presupuesto</dt><dd>{{ o.budgetCents | euros }}</dd></div>
           <div><dt>Plazas libres</dt><dd>{{ o.freeSlots }} de {{ o.slots }}</dd></div>

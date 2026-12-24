@@ -2,12 +2,14 @@ import { Component, OnInit, inject, input, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { Api } from '../core/api';
 import { Opportunity, Organization } from '../core/models';
+import { skillValue } from '../core/skills';
 import { Ui } from '../core/ui';
+import { SkillPicker } from '../shared/skill-picker';
 import { KIT, toCents } from '../shared/ui-kit';
 
 @Component({
   selector: 'app-opportunity-form',
-  imports: [...KIT],
+  imports: [...KIT, SkillPicker],
   template: `
     <h1>{{ id() ? 'Editar oportunidad' : 'Publicar una oportunidad' }}</h1>
     @if (form(); as f) {
@@ -15,7 +17,7 @@ import { KIT, toCents } from '../shared/ui-kit';
         <ion-input class="wide" label="Título" labelPlacement="stacked" fill="outline" name="title" maxlength="120" [(ngModel)]="f.title" />
         <ion-textarea class="wide" label="Qué necesitas" labelPlacement="stacked" fill="outline" name="description" maxlength="4000" [rows]="5" [autoGrow]="true" [(ngModel)]="f.description" />
         <ion-input label="Sector" labelPlacement="stacked" fill="outline" name="sector" maxlength="60" [(ngModel)]="f.sector" />
-        <ion-input label="Habilidades (separadas por comas)" labelPlacement="stacked" fill="outline" name="skills" [(ngModel)]="f.skills" />
+        <app-skill-picker class="wide" label="Habilidades que buscas" [max]="15" [(skills)]="f.skills" />
         <ion-input label="Presupuesto total (€)" labelPlacement="stacked" fill="outline" type="number" min="0" step="0.01" name="budget" [(ngModel)]="f.budget" />
         <ion-input label="Plazas" labelPlacement="stacked" fill="outline" type="number" min="1" max="50" name="slots" [(ngModel)]="f.slots" />
         <ion-input label="Fecha límite" labelPlacement="stacked" fill="outline" type="date" name="dueDate" [(ngModel)]="f.dueDate" />
@@ -50,7 +52,7 @@ export class OpportunityFormPage implements OnInit {
       if (id) {
         const o = await this.api.get<Opportunity>(`/opportunities/${id}`);
         this.form.set({
-          title: o.title, description: o.description, sector: o.sector ?? '', skills: o.skills.join(', '),
+          title: o.title, description: o.description, sector: o.sector ?? '', skills: [...new Set(o.skills.map(skillValue))],
           budget: o.budgetCents === null ? null : o.budgetCents / 100, slots: o.slots, remote: o.remote, location: o.location ?? '',
           dueDate: o.dueDate ?? '', visibility: o.visibility, organizationId: o.organizationId ?? '',
         });
@@ -67,7 +69,7 @@ export class OpportunityFormPage implements OnInit {
     const body = {
       title: f.title, description: f.description, sector: f.sector, location: f.location, remote: f.remote, visibility: f.visibility,
       organizationId: f.organizationId || null, dueDate: f.dueDate || null, slots: Number(f.slots), budgetCents: toCents(f.budget),
-      skills: f.skills.split(',').map((s) => s.trim()).filter(Boolean),
+      skills: f.skills,
     };
     this.busy.set(true);
     await this.ui.run(async () => {
@@ -80,7 +82,7 @@ export class OpportunityFormPage implements OnInit {
 
   private empty() {
     return {
-      title: '', description: '', sector: '', skills: '', budget: null as number | null, slots: 1, remote: true, location: '', dueDate: '',
+      title: '', description: '', sector: '', skills: [] as string[], budget: null as number | null, slots: 1, remote: true, location: '', dueDate: '',
       visibility: 'PUBLIC' as Opportunity['visibility'], organizationId: '',
     };
   }

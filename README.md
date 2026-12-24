@@ -111,9 +111,9 @@ chat por WebSocket. El frontend no tiene pruebas automáticas.
 | Requisito | Backend (`com.devown`) | Pantalla |
 |---|---|---|
 | RF01 Cuentas | `auth`, `user` | Acceso, registro y recuperación |
-| RF02 Perfil, foto, portfolio y currículum | `user`, `file` | Mi perfil, Perfil |
+| RF02 Perfil, foto, portfolio, currículum, conexiones (GitHub, GitLab, LinkedIn), copia de datos y borrado de cuenta | `user`, `file`, `account` | Mi perfil, Perfil, Configuración |
 | RF03 Organizaciones y roles | `organization` | Organizaciones |
-| RF04 Oportunidades, profesionales, solicitudes e invitaciones | `opportunity`, `user` | Oportunidades, Profesionales, Solicitudes |
+| RF04 Oportunidades (con orden por compatibilidad), profesionales, solicitudes e invitaciones | `opportunity`, `user` | Oportunidades, Profesionales, Solicitudes |
 | RF05 Seguimiento, contactos y publicaciones | `network`, `post` | Inicio, Mi red |
 | RF06 Chat, bloqueo y denuncias | `chat`, `network`, `moderation` | Mensajes, Administración |
 | RF07 Equipo, permisos, tareas y entregas | `project` | Proyecto |
@@ -155,6 +155,10 @@ Los planes se activan sin cobro. Devown registra los importes acordados, pero no
 - Al entrar con Google en una cuenta cuyo correo no estaba verificado, se anulan su contraseña y sus sesiones: así nadie
   conserva el acceso a una cuenta creada con el correo de otra persona.
 
+- Al borrar una cuenta se eliminan el perfil, los archivos, las publicaciones y la red. Los mensajes enviados, los proyectos
+  terminados y las valoraciones escritas se conservan sin nombre, porque también son de otras personas.
+- Los repositorios del perfil se piden a la API pública de GitHub, que admite 60 consultas por hora: se guardan una hora.
+
 ## Fuera de esta versión
 
-Pagos reales, notificaciones push, calendario, integración con GitHub y versión para iOS.
+Pagos reales, notificaciones push, calendario y versión para iOS.

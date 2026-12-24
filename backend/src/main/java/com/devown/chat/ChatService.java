@@ -179,6 +179,9 @@ public class ChatService {
         if (contacts.isBlocked(me, other)) {
             throw ApiException.forbidden("CONVERSATION_BLOCKED", "No puedes escribir en esta conversación");
         }
+        if (directory.byIds(List.of(other)).isEmpty()) {
+            throw ApiException.forbidden("ACCOUNT_DELETED", "Esta persona ya no tiene cuenta en Devown");
+        }
         if (c.getStatus() == ConversationStatus.ACTIVE) {
             return;
         }
@@ -227,7 +230,7 @@ public class ChatService {
             return new ConversationDto(c.getId(), c.getType(), status, direct ? other.displayName() : c.getTitle(),
                     other, c.getProjectId(), c.getLastMessage(), c.getLastMessageAt(), unread,
                     direct && !requester && c.getStatus() != ConversationStatus.ACTIVE,
-                    !direct || (!blocked.contains(otherId) && (c.getStatus() == ConversationStatus.ACTIVE || !requester)));
+                    !direct || (people.containsKey(otherId) && !blocked.contains(otherId) && (c.getStatus() == ConversationStatus.ACTIVE || !requester)));
         }).toList();
     }
 }

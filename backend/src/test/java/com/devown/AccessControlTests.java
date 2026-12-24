@@ -82,6 +82,22 @@ class AccessControlTests extends ApiTestBase {
     }
 
     @Test
+    void connectionsShowOnProfileUntilRemoved() throws Exception {
+        Account owner = register("Conectada");
+        Account viewer = register("Visita");
+        String github = "/users/me/connections/GITHUB";
+        expect(owner, "PUT", github, "{\"url\":\"https://malo.example/x\"}", 400);
+        expect(owner, "PUT", "/users/me/connections/OTRO", "{\"url\":\"ana\"}", 400);
+        expect(owner, "PUT", github, "{\"url\":\"github.com/ana-dev\"}", 200);
+        // Editar el resto del perfil no las toca
+        expect(owner, "PATCH", "/users/me", "{\"headline\":\"Backend\"}", 200);
+        assertThat((String) read(viewer, "GET", "/users/" + owner.id(), null, 200, "$.connections.GITHUB"))
+                .isEqualTo("https://github.com/ana-dev");
+        expect(owner, "DELETE", github, null, 200);
+        assertThat((java.util.Map<?, ?>) read(viewer, "GET", "/users/" + owner.id(), null, 200, "$.connections")).isEmpty();
+    }
+
+    @Test
     void blockHidesProfileAndPosts() throws Exception {
         Account a = register("Ana");
         Account b = register("Blas");

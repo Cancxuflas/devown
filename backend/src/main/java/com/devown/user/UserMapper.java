@@ -12,13 +12,13 @@ public final class UserMapper {
     public static MeResponse toMe(User u) {
         return new MeResponse(
                 u.getId(), u.getEmail(), u.getDisplayName(), u.getHeadline(), u.getBio(), u.getLocation(), u.getAvatarFileId(),
-                u.getSkills(), u.getPortfolio(), u.getCvFileId() != null,
-                u.getProfileVisibility(), u.getCvVisibility(), u.getRole(), u.getPlan(), u.getCreatedAt());
+                u.getSkills(), u.getPortfolio(), u.getConnections(), u.getCvFileId() != null,
+                u.getProfileVisibility(), u.getCvVisibility(), u.getRole(), u.getPlan(), u.getPasswordHash() != null, u.getCreatedAt());
     }
 
     public static ProfileResponse toProfile(User u, boolean cvAvailable) {
         return new ProfileResponse(
                 u.getId(), u.getDisplayName(), u.getHeadline(), u.getBio(), u.getLocation(), u.getAvatarFileId(),
-                u.getSkills(), u.getPortfolio(), cvAvailable, u.getCreatedAt());
+                u.getSkills(), u.getPortfolio(), u.getConnections(), cvAvailable, u.getCreatedAt());
     }
 }

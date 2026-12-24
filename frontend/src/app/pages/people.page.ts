@@ -4,17 +4,18 @@ import { Api } from '../core/api';
 import { Page, Profile } from '../core/models';
 import { Session } from '../core/session';
 import { Ui } from '../core/ui';
+import { SkillName, SkillPicker } from '../shared/skill-picker';
 import { KIT, toCents } from '../shared/ui-kit';
 
 @Component({
   selector: 'app-people',
-  imports: [...KIT],
+  imports: [...KIT, SkillName, SkillPicker],
   template: `
     <h1>Profesionales</h1>
     @if (oportunidad()) { <p class="muted">Elige a quién quieres invitar a tu oportunidad.</p> }
     <form class="row search" (ngSubmit)="load(0)">
       <ion-input class="grow" fill="outline" name="q" aria-label="Nombre o especialidad" placeholder="Nombre o especialidad" [(ngModel)]="q" />
-      <ion-input class="grow" fill="outline" name="skill" aria-label="Habilidad" placeholder="Habilidad (p. ej. angular)" [(ngModel)]="skill" />
+      <app-skill-picker class="grow" label="Que tengan todas estas habilidades" placeholder="Añade habilidades" [max]="15" [skills]="skills" (skillsChange)="skills = $event; load(0)" />
       <ion-button type="submit">Buscar</ion-button>
     </form>
     <div class="grid">
@@ -23,7 +24,7 @@ import { KIT, toCents } from '../shared/ui-kit';
           <div class="strip" [appPixels]="p.id"></div>
           <app-person [person]="p" />
           <p class="muted loc">{{ p.location }}</p>
-          <div class="row">@for (s of p.skills; track s) { <span class="chip">{{ s }}</span> }</div>
+          <div class="row">@for (s of p.skills; track s) { <span class="chip">{{ s | skill }}</span> }</div>
           @if (oportunidad() && p.id !== session.userId) { <ion-button class="invite" (click)="target.set(p)">Invitar</ion-button> }
         </article>
       }
@@ -55,7 +56,8 @@ export class PeoplePage {
   readonly target = signal<Profile | null>(null);
   page = 0;
   q = '';
-  skill = '';
+  skills: string[] = [];
+  private request = 0;
   message = '';
   role = '';
   terms = '';
@@ -66,8 +68,10 @@ export class PeoplePage {
   }
 
   load(page: number): void {
+    const request = ++this.request;
     this.ui.run(async () => {
-      const result = await this.api.get<Page<Profile>>('/users', { q: this.q, skill: this.skill, page });
+      const result = await this.api.get<Page<Profile>>('/users', { q: this.q, skill: this.skills.join(','), page });
+      if (request !== this.request) return; // llega tarde: el filtro ya ha cambiado
       this.page = page;
       this.list.update((l) => (page ? [...l, ...result.content] : result.content));
       this.more.set(page + 1 < result.totalPages);

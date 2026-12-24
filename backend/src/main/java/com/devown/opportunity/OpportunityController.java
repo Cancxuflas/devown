@@ -24,6 +24,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.List;
+
 @RestController
 @RequestMapping("/api/v1/opportunities")
 @RequiredArgsConstructor
@@ -34,17 +36,18 @@ public class OpportunityController {
     private final ApplicationService applications;
 
     @GetMapping
-    @Operation(summary = "Buscar y filtrar oportunidades abiertas (el filtro por presupuesto es del plan Pro)")
+    @Operation(summary = "Buscar y filtrar oportunidades abiertas (el filtro por presupuesto es del plan Pro). skill admite varias, separadas por comas: basta con que pida una. Con bestMatch, primero las que más encajan con mis habilidades")
     public PageResponse<OpportunityDto> search(@RequestParam(required = false) String q,
-                                               @RequestParam(required = false) String skill,
+                                               @RequestParam(defaultValue = "") List<String> skill,
                                                @RequestParam(required = false) String sector,
                                                @RequestParam(required = false) Boolean remote,
                                                @RequestParam(required = false) Long minBudget,
                                                @RequestParam(required = false) Long maxBudget,
+                                               @RequestParam(defaultValue = "false") boolean bestMatch,
                                                @RequestParam(required = false) Integer page,
                                                @RequestParam(required = false) Integer size) {
         return service.search(CurrentUser.id(), new OpportunityFilter(q, skill, sector, remote, minBudget, maxBudget),
-                PageParams.of(page, size));
+                bestMatch, PageParams.of(page, size));
     }
 
     @GetMapping("/mine")

@@ -69,6 +69,17 @@ export class Ui {
     return role !== 'confirm' || (required && !text) ? null : text;
   }
 
+  /** Pide una confirmación escrita. Devuelve null si se cancela. */
+  async ask(header: string, message: string, type: 'password' | 'text', placeholder: string, action: string): Promise<string | null> {
+    const alert = await this.alerts.create({
+      header, message, inputs: [{ name: 'value', type, placeholder, attributes: { autocomplete: type === 'password' ? 'current-password' : 'off' } }],
+      buttons: [{ text: 'Cancelar', role: 'cancel' }, { text: action, role: 'confirm' }],
+    });
+    await alert.present();
+    const { role, data } = await alert.onDidDismiss();
+    return role === 'confirm' ? (data?.values?.value ?? '') : null;
+  }
+
   private applyTheme(): void {
     document.documentElement.classList.toggle('dark', this.dark());
   }

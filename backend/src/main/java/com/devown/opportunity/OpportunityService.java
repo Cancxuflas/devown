@@ -22,10 +22,13 @@ import com.devown.organization.model.Permission;
 import com.devown.plan.PlanService;
 import com.devown.user.ContactChecker;
 import com.devown.user.UserDirectory;
+import com.devown.user.UserService;
 import com.devown.user.dto.PersonDto;
 import lombok.RequiredArgsConstructor;
+import org.bson.Document;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.aggregation.Aggregation;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.data.mongodb.core.query.Update;
@@ -110,8 +113,8 @@ public class OpportunityService {
         return toDto(me, requireVisible(me, id));
     }
 
-    /** Oportunidades abiertas que puedo ver, con filtros (RF04). */
-    public PageResponse<OpportunityDto> search(String me, OpportunityFilter f, PageParams params) {
+    /** Oportunidades abiertas que puedo ver, con filtros (RF04) y, si se pide, ordenadas por compatibilidad. */
+    public PageResponse<OpportunityDto> search(String me, OpportunityFilter f, boolean bestMatch, PageParams params) {
         List<Criteria> all = new ArrayList<>();
         all.add(Criteria.where("status").is(OpportunityStatus.OPEN));
         all.add(Criteria.where("publisherId").nin(contacts.blockedWith(me)));
@@ -130,8 +133,9 @@ public class OpportunityService {
                     Criteria.where("sector").regex(regex, "i"),
                     Criteria.where("skills").regex(regex, "i")));
         }
-        if (hasText(f.skill())) {
-            all.add(Criteria.where("skills").is(f.skill().trim().toLowerCase(Locale.ROOT)));
+        List<String> skills = UserService.normalizeSkills(f.skills());
+        if (!skills.isEmpty()) {
+            all.add(Criteria.where("skills").in(skills));
         }
         if (hasText(f.sector())) {
             all.add(Criteria.where("sector").regex("^" + java.util.regex.Pattern.quote(f.sector().trim()) + "$", "i"));
@@ -146,7 +150,8 @@ public class OpportunityService {
             if (f.maxBudget() != null) budget.lte(f.maxBudget());
             all.add(budget);
         }
-        return page(me, new Criteria().andOperator(all), params);
+        Criteria criteria = new Criteria().andOperator(all);
+        return bestMatch ? pageByMatch(me, criteria, params) : page(me, criteria, params);
     }
 
     /** Las que he publicado y las de organizaciones donde puedo gestionarlas. */
@@ -277,6 +282,23 @@ public class OpportunityService {
         return PageResponse.of(toDtos(me, mongo.find(query, Opportunity.class)), params, total);
     }
 
+    /** Ordena por la proporción de habilidades pedidas que tengo y, a igualdad, por cuántas son y por fecha. */
+    private PageResponse<OpportunityDto> pageByMatch(String me, Criteria criteria, PageParams params) {
+        Document skills = new Document("$ifNull", List.of("$skills", List.of()));
+        Document matched = new Document("$size", new Document("$setIntersection", List.of(skills, directory.skills(me))));
+        Document ratio = new Document("$divide", List.of("$matched",
+                new Document("$max", List.of(1, new Document("$size", skills)))));
+        List<Opportunity> list = mongo.aggregate(Aggregation.newAggregation(Opportunity.class,
+                Aggregation.match(criteria),
+                context -> new Document("$addFields", new Document("matched", matched)),
+                context -> new Document("$addFields", new Document("ratio", ratio)),
+                context -> new Document("$sort", new Document("ratio", -1).append("matched", -1)
+                        .append("createdAt", -1).append("_id", -1)),
+                Aggregation.skip((long) params.page() * params.size()),
+                Aggregation.limit(params.size())), Opportunity.class).getMappedResults();
+        return PageResponse.of(toDtos(me, list), params, mongo.count(Query.query(criteria), Opportunity.class));
+    }
+
     private OpportunityDto toDto(String me, Opportunity o) {
         return toDtos(me, List.of(o)).get(0);
     }
@@ -289,6 +311,7 @@ public class OpportunityService {
         Map<String, ApplicationState> mine = mongo.find(Query.query(Criteria.where("activeKey")
                         .in(list.stream().map(o -> key(o.getId(), me)).toList())), Application.class).stream()
                 .collect(Collectors.toMap(Application::getOpportunityId, Application::getState));
+        List<String> mySkills = directory.skills(me);
         return list.stream().map(o -> {
             boolean manage = canManage(me, o);
             boolean member = manage || mine.get(o.getId()) == ApplicationState.ACCEPTED;
@@ -297,7 +320,8 @@ public class OpportunityService {
                     o.getVisibility(), o.getStatus(),
                     people.getOrDefault(o.getPublisherId(), UserDirectory.unknown(o.getPublisherId())),
                     o.getOrganizationId(), o.getOrganizationId() == null ? null : orgNames.get(o.getOrganizationId()),
-                    manage, mine.get(o.getId()), member ? o.getProjectId() : null, o.getCreatedAt());
+                    manage, mine.get(o.getId()), member ? o.getProjectId() : null, o.getCreatedAt(),
+                    manage ? null : o.getSkills().stream().filter(mySkills::contains).toList());
         }).toList();
     }
 

@@ -4,15 +4,17 @@ import { IonIcon } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import { brushOutline, settingsOutline } from 'ionicons/icons';
 import { Api } from '../core/api';
-import { Conversation, HistoryItem, MyStats, Page, Post, Profile, Relation, Review, Stats } from '../core/models';
+import { CONNECTIONS } from '../core/connections';
+import { Conversation, HistoryItem, MyStats, Page, Post, Profile, Relation, Repository, Review, Stats } from '../core/models';
 import { Session } from '../core/session';
 import { Ui } from '../core/ui';
 import { PostCard } from '../shared/post-card';
+import { SkillName } from '../shared/skill-picker';
 import { KIT } from '../shared/ui-kit';
 
 @Component({
   selector: 'app-profile',
-  imports: [...KIT, PostCard, IonIcon],
+  imports: [...KIT, PostCard, IonIcon, SkillName],
   template: `
     @if (profile(); as p) {
       @if (mine()) {
@@ -26,6 +28,11 @@ import { KIT } from '../shared/ui-kit';
       <section class="card cover">
         <div class="band" [appPixels]="p.id" [size]="64"></div>
         <div class="row who"><app-avatar class="big" [name]="p.displayName" [person]="p" /><div><h2>{{ p.displayName }}</h2><small>{{ p.headline }}@if (p.location) { · {{ p.location }} }</small></div></div>
+        @if (links().length) {
+          <div class="row links">@for (c of links(); track c.type) {
+            <a class="icon" [href]="c.url" target="_blank" rel="noopener noreferrer" [attr.aria-label]="c.name + ' de ' + p.displayName" [title]="c.name"><ion-icon [icon]="c.icon" aria-hidden="true" /></a>
+          }</div>
+        }
         @if (stats(); as s) {
           <p class="stats">{{ s.followers }} seguidores · {{ s.following }} seguidos · {{ s.completedProjects }} proyectos@if (s.rating !== null) { · {{ s.rating | number: '1.0-1' }}/5 ({{ s.reviews }}) }</p>
         }
@@ -44,10 +51,22 @@ import { KIT } from '../shared/ui-kit';
       </section>
       <h2>Sobre mí</h2>
       <p class="pre">{{ p.bio || 'Sin descripción.' }}</p>
-      <div class="row">@for (s of p.skills; track s) { <span class="chip">{{ s }}</span> }</div>
+      <div class="row">@for (s of p.skills; track s) { <span class="chip">{{ s | skill }}</span> }</div>
       @if (p.portfolio.length) {
         <h2>Portfolio</h2>
         @for (l of p.portfolio; track l.url) { <p><a [href]="l.url" target="_blank" rel="noopener noreferrer">{{ l.title }}</a></p> }
+      }
+      @if (p.connections.GITHUB; as github) {
+        <h2>Proyectos en GitHub</h2>
+        @if (repositories(); as list) {
+          <div class="repos">@for (r of list; track r.url) {
+            <a class="card" [href]="r.url" target="_blank" rel="noopener noreferrer"><h3>{{ r.name }}</h3>
+              @if (r.description) { <p>{{ r.description }}</p> }
+              <small>{{ r.language }}{{ r.language ? ' · ' : '' }}@if (r.stars) { ★ {{ r.stars }} · }{{ r.updatedAt | date: 'MMM y' }}</small></a>
+          }</div>
+          @if (!list.length) { <p class="muted">No tiene repositorios públicos propios.</p> }
+        } @else if (githubDown()) { <p class="muted">GitHub no responde ahora mismo. <a [href]="github" target="_blank" rel="noopener noreferrer">Abrir su perfil</a></p> }
+        @else { <ion-spinner /> }
       }
       @if (p.cvAvailable) {
         <section class="card row between cv"><div><h3>Currículum profesional</h3><small>PDF</small></div><ion-button fill="outline" (click)="cv(p)">Ver CV</ion-button></section>
@@ -80,7 +99,9 @@ import { KIT } from '../shared/ui-kit';
       @if (posts().length) { <h2>Publicaciones</h2> @for (x of posts(); track x.id) { <app-post [post]="x" (removed)="load(p.id)" /> } }
     } @else if (error()) { <p class="empty">{{ error() }}</p> } @else { <p class="empty"><ion-spinner /></p> }`,
   styles: `.cover { padding-top: 0; overflow: hidden; } .band { height: 128px; margin: 0 -18px; border-bottom: 1.5px solid var(--edge); }
-    .who { align-items: flex-end; margin-top: -36px; } .who h2 { margin: 48px 0 2px; font: 400 2.4rem/1 var(--display); } .stats { margin: 12px 0; } .cv { margin-top: 20px; }
+    .who { align-items: flex-end; margin-top: -36px; } .who h2 { margin: 48px 0 2px; font: 400 2.4rem/1 var(--display); } .stats { margin: 12px 0; } .links { margin-top: 14px; }
+    .repos { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr)); } .repos .card { margin: 0; display: flex; flex-direction: column; color: inherit; text-decoration: none; overflow-wrap: anywhere; } .repos .card:hover { background: var(--soft); }
+    .repos p { margin: 6px 0 12px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; } .repos small { margin-top: auto; } .cv { margin-top: 20px; }
     .icon { display: grid; place-items: center; width: 42px; height: 42px; border: 1.5px solid var(--edge); border-radius: 2px; background: var(--card); font-size: 1.25rem; } .icon:hover { background: var(--lime); color: #22231e; }
     .tiles { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); } .tiles .card { margin: 0; } .tiles strong { display: block; font: 400 2.6rem/1 var(--display); }`,
 })
@@ -93,6 +114,9 @@ export class ProfilePage {
   readonly id = input<string>();
   readonly userId = computed(() => this.id() ?? this.session.userId);
   readonly profile = signal<Profile | null>(null);
+  readonly links = computed(() => CONNECTIONS.flatMap((c) => { const url = this.profile()?.connections[c.type]; return url ? [{ ...c, url }] : []; }));
+  readonly repositories = signal<Repository[] | null>(null);
+  readonly githubDown = signal(false);
   readonly stats = signal<Stats | null>(null);
   readonly myStats = signal<MyStats | null>(null);
   readonly relation = signal<Relation | null>(null);
@@ -117,6 +141,8 @@ export class ProfilePage {
   async load(id: string): Promise<void> {
     this.error.set('');
     this.profile.set(null);
+    this.repositories.set(null);
+    this.githubDown.set(false);
     this.myStats.set(null);
     if (this.mine() && this.session.pro()) this.ui.run(async () => this.myStats.set(await this.api.get<MyStats>('/stats/me')));
     try {
@@ -132,8 +158,19 @@ export class ProfilePage {
       this.reviews.set(reviews.content);
       this.posts.set(posts.content);
       this.profile.set(profile);
+      if (profile.connections.GITHUB) void this.loadRepositories(id);
     } catch (e) {
       this.error.set(this.ui.message(e));
+    }
+  }
+
+  /** Aparte del resto: GitHub puede tardar o fallar y el perfil no depende de él. */
+  private async loadRepositories(id: string): Promise<void> {
+    try {
+      const list = await this.api.get<Repository[]>(`/users/${id}/github`);
+      if (id === this.userId()) this.repositories.set(list);
+    } catch {
+      if (id === this.userId()) this.githubDown.set(true);
     }
   }
 

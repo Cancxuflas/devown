@@ -9,6 +9,7 @@ import com.devown.user.dto.MeResponse;
 import com.devown.user.dto.PortfolioLinkRequest;
 import com.devown.user.dto.ProfileResponse;
 import com.devown.user.dto.UpdateProfileRequest;
+import com.devown.user.model.ConnectionType;
 import com.devown.user.model.PortfolioLink;
 import com.devown.user.model.User;
 import com.devown.user.model.UserStatus;
@@ -90,6 +91,20 @@ public class UserService {
         return target;
     }
 
+    public MeResponse setConnection(String userId, ConnectionType type, String value) {
+        String url = type.profileUrl(value).orElseThrow(() -> ApiException.badRequest("INVALID_CONNECTION",
+                "Ese enlace no es de un perfil de este sitio. Revísalo o escribe solo tu usuario"));
+        User u = getOrThrow(userId);
+        u.getConnections().put(type, url);
+        return UserMapper.toMe(users.save(u));
+    }
+
+    public MeResponse removeConnection(String userId, ConnectionType type) {
+        User u = getOrThrow(userId);
+        u.getConnections().remove(type);
+        return UserMapper.toMe(users.save(u));
+    }
+
     /** Sustituye el currículum (o lo quita, con null) y borra el archivo anterior. */
     public MeResponse replaceCv(String userId, String fileId) {
         User u = getOrThrow(userId);
@@ -138,13 +153,14 @@ public class UserService {
     }
 
     /** Búsqueda de profesionales (RF04): solo perfiles activos y públicos. */
-    public PageResponse<ProfileResponse> search(String viewerId, String q, String skill, PageParams params) {
+    public PageResponse<ProfileResponse> search(String viewerId, String q, List<String> skill, PageParams params) {
         Criteria c = Criteria.where("status").is(UserStatus.ACTIVE)
                 .and("profileVisibility").is(Visibility.PUBLIC)
                 .and("_id").nin(contacts.blockedWith(viewerId));
 
-        if (skill != null && !skill.isBlank()) {
-            c = c.and("skills").is(skill.trim().toLowerCase(Locale.ROOT));
+        List<String> skills = normalizeSkills(skill);
+        if (!skills.isEmpty()) {
+            c = c.and("skills").all(skills);
         }
         if (q != null && !q.isBlank()) {
             String regex = Pattern.quote(q.trim());
@@ -177,7 +193,7 @@ public class UserService {
         };
     }
 
-    private static List<String> normalizeSkills(List<String> raw) {
+    public static List<String> normalizeSkills(List<String> raw) {
         LinkedHashSet<String> set = new LinkedHashSet<>();
         for (String s : raw) {
             String n = s.trim().toLowerCase(Locale.ROOT);

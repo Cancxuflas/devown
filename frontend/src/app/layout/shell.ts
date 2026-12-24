@@ -29,8 +29,8 @@ import { Avatar } from '../shared/ui-kit';
         <a class="brand" routerLink="/inicio" aria-label="Devown, inicio">devown<i class="cursor">_</i></a>
         <span class="crumb">Espacio personal / {{ session.user()?.displayName }}</span>
         <nav aria-label="Cuenta">
-          <a class="only-mobile" routerLink="/solicitudes">Solicitudes</a>
-          <a class="bell" routerLink="/avisos"><ion-icon name="notifications-outline" aria-hidden="true" />Avisos @if (realtime.unread()) { <b class="count">{{ realtime.unread() }}</b> }</a>
+          <a class="only-mobile tool" routerLink="/solicitudes" aria-label="Solicitudes" title="Solicitudes"><ion-icon name="file-tray-outline" aria-hidden="true" /></a>
+          <a class="bell tool" routerLink="/avisos" title="Avisos" [attr.aria-label]="realtime.unread() ? 'Avisos, ' + realtime.unread() + ' sin leer' : 'Avisos'"><ion-icon name="notifications-outline" aria-hidden="true" /><span class="text">Avisos</span>@if (realtime.unread(); as n) { <b class="count">{{ n > 99 ? '99+' : n }}</b> }</a>
           <a routerLink="/perfil" aria-label="Mi perfil" title="Mi perfil"><app-avatar [name]="session.user()?.displayName ?? ''" [person]="session.user()" /></a>
         </nav>
       </header>

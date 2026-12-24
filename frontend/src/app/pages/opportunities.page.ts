@@ -3,11 +3,13 @@ import { Api } from '../core/api';
 import { Opportunity, Page } from '../core/models';
 import { Session } from '../core/session';
 import { Ui } from '../core/ui';
+import { Match } from '../shared/match';
+import { SkillPicker } from '../shared/skill-picker';
 import { KIT, toCents } from '../shared/ui-kit';
 
 @Component({
   selector: 'app-opportunities',
-  imports: [...KIT],
+  imports: [...KIT, Match, SkillPicker],
   template: `
     <div class="head"><h1>Oportunidades</h1><ion-button routerLink="/oportunidades/nueva">Publicar</ion-button></div>
     <ion-segment [value]="tab()" (ionChange)="change($event.detail.value)">
@@ -20,13 +22,15 @@ import { KIT, toCents } from '../shared/ui-kit';
           <ion-input class="grow" fill="outline" name="q" aria-label="Buscar" placeholder="Buscar por sector, habilidad o proyecto" [(ngModel)]="q" />
           <ion-button type="submit">Buscar</ion-button>
         </div>
+        <app-skill-picker class="filter" label="Que pidan alguna de estas tecnologías" placeholder="Añade tecnologías al filtro" [max]="15" [skills]="skills()" (skillsChange)="skills.set($event); load(0)" />
         <div class="row chips">
-          <button type="button" class="chip" [class.on]="!skill() && !remote()" (click)="skill.set(''); remote.set(false); load(0)">Todos</button>
+          <button type="button" class="chip" [class.on]="!skills().length && !remote()" (click)="skills.set([]); remote.set(false); load(0)">Todos</button>
           <button type="button" class="chip" [class.on]="remote()" (click)="remote.set(!remote()); load(0)">Remoto</button>
-          @for (s of skills; track s) {
-            <button type="button" class="chip" [class.on]="skill() === s" (click)="skill.set(skill() === s ? '' : s); load(0)">{{ s }}</button>
-          }
           <button type="button" class="chip" [class.on]="budget()" (click)="budget.set(!budget())">Presupuesto</button>
+        </div>
+        <div class="row chips" role="group" aria-label="Ordenar"><span class="muted">Ordenar:</span>
+          <button type="button" class="chip" [class.on]="!bestMatch()" [attr.aria-pressed]="!bestMatch()" (click)="bestMatch.set(false); load(0)">Más recientes</button>
+          <button type="button" class="chip" [class.on]="bestMatch()" [attr.aria-pressed]="bestMatch()" (click)="bestMatch.set(true); load(0)">Las que más encajan</button>
         </div>
         @if (budget()) {
           @if (session.pro()) {
@@ -47,7 +51,7 @@ import { KIT, toCents } from '../shared/ui-kit';
           <small>{{ o.organizationName ?? o.publisher.displayName }}</small>
           <p class="figure">{{ o.budgetCents | euros }}</p>
           <p>{{ o.freeSlots }} {{ o.freeSlots === 1 ? 'plaza' : 'plazas' }}{{ o.remote ? ' · Remoto' : '' }}</p>
-          <div class="row skills">@for (s of o.skills; track s) { <span class="chip">{{ s }}</span> }</div>
+          <app-match class="skills" [opportunity]="o" />
           <div class="row between foot">
             <span>@if (o.myApplication) { <ion-badge>Solicitud {{ o.myApplication | label }}</ion-badge> } @else if (o.status !== 'OPEN') { <ion-badge>{{ o.status | label }}</ion-badge> }</span>
             <ion-button [routerLink]="['/oportunidades', o.id]">Ver proyecto</ion-button>
@@ -57,20 +61,20 @@ import { KIT, toCents } from '../shared/ui-kit';
     </div>
     @if (loaded() && !list().length) { <p class="empty">{{ tab() === 'mine' ? 'Todavía no has publicado ninguna oportunidad.' : 'No hay oportunidades con esos filtros.' }}</p> }
     @if (more()) { <ion-button class="more" fill="outline" expand="block" (click)="load(page + 1)">Cargar más</ion-button> }`,
-  styles: `.chips { margin: 12px 0; } .skills { margin: 2px 0 16px; gap: 6px; } .figure { margin: 12px 0 0; } .foot { margin-top: auto; } .more { margin-top: 12px; } button.chip { text-transform: capitalize; }`,
+  styles: `.chips { margin: 12px 0; } .filter { margin-top: 18px; } .skills { display: block; margin: 2px 0 16px; } .figure { margin: 12px 0 0; } .foot { margin-top: auto; } .more { margin-top: 12px; }`,
 })
 export class OpportunitiesPage {
   private readonly api = inject(Api);
   private readonly ui = inject(Ui);
   readonly session = inject(Session);
-  readonly skills = ['angular', 'java', 'diseño', 'marketing'];
   readonly tab = signal<'explore' | 'mine'>('explore');
   readonly list = signal<Opportunity[]>([]);
   readonly loaded = signal(false);
   readonly more = signal(false);
-  readonly skill = signal('');
+  readonly skills = signal<string[]>([]);
   readonly remote = signal(false);
   readonly budget = signal(false);
+  readonly bestMatch = signal(false);
   private request = 0;
   page = 0;
   q = '';
@@ -93,7 +97,7 @@ export class OpportunitiesPage {
       const result = this.tab() === 'mine'
         ? await this.api.get<Page<Opportunity>>('/opportunities/mine', { page })
         : await this.api.get<Page<Opportunity>>('/opportunities', {
-            q: this.q, skill: this.skill(), remote: this.remote() || null, page,
+            q: this.q, skill: this.skills().join(','), remote: this.remote() || null, bestMatch: this.bestMatch() || null, page,
             minBudget: money ? toCents(this.min) : null, maxBudget: money ? toCents(this.max) : null,
           });
       if (request !== this.request) return;

@@ -2,16 +2,19 @@ export type Visibility = 'PUBLIC' | 'CONTACTS' | 'PRIVATE';
 export interface Page<T> { content: T[]; page: number; size: number; totalElements: number; totalPages: number }
 export interface Person { id: string; displayName: string; headline: string | null; avatarId: string | null }
 export interface PortfolioLink { title: string; url: string }
+export type ConnectionType = 'GITHUB' | 'GITLAB' | 'LINKEDIN';
+export type Connections = Partial<Record<ConnectionType, string>>;
 export interface Me {
   id: string; email: string; displayName: string; headline: string | null; bio: string | null; location: string | null; avatarId: string | null;
-  skills: string[]; portfolio: PortfolioLink[]; hasCv: boolean; profileVisibility: Visibility; cvVisibility: Visibility;
-  role: 'USER' | 'ADMIN'; plan: 'FREE' | 'PRO';
+  skills: string[]; portfolio: PortfolioLink[]; connections: Connections; hasCv: boolean; profileVisibility: Visibility; cvVisibility: Visibility;
+  role: 'USER' | 'ADMIN'; plan: 'FREE' | 'PRO'; hasPassword: boolean;
 }
 export interface Auth { accessToken: string; refreshToken: string; user: Me }
 export interface Profile {
   id: string; displayName: string; headline: string | null; bio: string | null; location: string | null; avatarId: string | null;
-  skills: string[]; portfolio: PortfolioLink[]; cvAvailable: boolean;
+  skills: string[]; portfolio: PortfolioLink[]; connections: Connections; cvAvailable: boolean;
 }
+export interface Repository { name: string; description: string | null; url: string; language: string | null; stars: number; updatedAt: string }
 export interface Stats { followers: number; following: number; completedProjects: number; rating: number | null; reviews: number }
 export interface MyStats {
   profile: Stats; activeProjects: number; openOpportunities: number; applicationsSent: number; applicationsAccepted: number; agreedCents: number;
@@ -33,7 +36,7 @@ export interface Opportunity {
   slots: number; freeSlots: number; remote: boolean; location: string | null; dueDate: string | null;
   visibility: 'PUBLIC' | 'CONTACTS' | 'ORGANIZATION'; status: 'OPEN' | 'FILLED' | 'CLOSED' | 'REMOVED'; publisher: Person;
   organizationId: string | null; organizationName: string | null; canManage: boolean; myApplication: ApplicationState | null;
-  projectId: string | null; createdAt: string;
+  projectId: string | null; createdAt: string; matchedSkills: string[] | null;
 }
 export interface Application {
   id: string; opportunityId: string; opportunityTitle: string; person: Person; kind: 'REQUEST' | 'INVITATION'; state: ApplicationState;

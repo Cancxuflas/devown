@@ -28,15 +28,20 @@
   .side, .crumb { display: none; }
   .top {
     background: var(--ink); border: 0; padding: calc(12px + env(safe-area-inset-top)) 16px 12px; justify-content: space-between;
-    .brand, .only-mobile { display: inline; }
-    nav { gap: 14px; }
-    nav a { color: #f4f3e9; font-size: .8rem; }
+    .brand { display: inline; }
+    nav { gap: 6px; }
+    nav a { color: #f4f3e9; }
+    // Solo iconos: con texto, la cabecera no cabe cuando hay avisos
+    .tool { position: relative; display: grid; place-items: center; width: 44px; height: 44px; }
+    .tool ion-icon { font-size: 1.5rem; }
+    .text { display: none; }
+    .count { position: absolute; top: 2px; right: 0; padding: 1px 5px; }
   }
   .page { padding: 16px 14px; }
   .bottom {
     display: flex; background: var(--ink); padding-bottom: env(safe-area-inset-bottom);
-    a { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 9px 0; color: #dadcce; font-size: .7rem; text-decoration: none; }
+    a { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 0 11px; color: #f4f3e9; font-size: clamp(.78rem, 3.6vw, .94rem); font-weight: 500; line-height: 1.2; text-decoration: none; }
     a.on { color: #22231e; background: var(--lime); font-weight: 600; }
-    ion-icon { font-size: 1.3rem; }
+    ion-icon { font-size: 1.65rem; }
   }
 }

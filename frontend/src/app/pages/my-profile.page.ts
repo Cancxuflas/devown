@@ -3,13 +3,15 @@ import { Router } from '@angular/router';
 import { Api } from '../core/api';
 import { Me } from '../core/models';
 import { squarePhoto } from '../core/photos';
+import { skillValue } from '../core/skills';
 import { Session } from '../core/session';
 import { Ui } from '../core/ui';
+import { SkillPicker } from '../shared/skill-picker';
 import { KIT } from '../shared/ui-kit';
 
 @Component({
   selector: 'app-my-profile',
-  imports: [...KIT],
+  imports: [...KIT, SkillPicker],
   template: `
     <div class="head"><h1>Editar perfil</h1><ion-button fill="outline" routerLink="/perfil">Volver</ion-button></div>
     <section class="card row photo">
@@ -25,7 +27,7 @@ import { KIT } from '../shared/ui-kit';
       <ion-input label="Nombre" labelPlacement="stacked" fill="outline" name="name" maxlength="80" [(ngModel)]="f.displayName" />
       <ion-input label="Titular" labelPlacement="stacked" fill="outline" name="headline" maxlength="120" [(ngModel)]="f.headline" />
       <ion-input label="Ubicación" labelPlacement="stacked" fill="outline" name="location" maxlength="120" [(ngModel)]="f.location" />
-      <ion-input label="Habilidades (separadas por comas)" labelPlacement="stacked" fill="outline" name="skills" [(ngModel)]="f.skills" />
+      <app-skill-picker class="wide" [(skills)]="f.skills" />
       <ion-textarea class="wide" label="Sobre mí" labelPlacement="stacked" fill="outline" name="bio" maxlength="2000" [rows]="4" [autoGrow]="true" [(ngModel)]="f.bio" />
       <ion-textarea class="wide" label="Portfolio: un enlace por línea, «Título | https://…»" labelPlacement="stacked" fill="outline" name="portfolio" [rows]="3" [(ngModel)]="f.portfolio" />
       <ion-select label="Quién ve mi perfil" labelPlacement="stacked" fill="outline" interface="popover" name="pv" [(ngModel)]="f.profileVisibility">
@@ -63,7 +65,7 @@ export class MyProfilePage {
         return { title, url };
       });
       const me = await this.api.patch<Me>('/users/me', {
-        ...this.f, portfolio, skills: this.f.skills.split(',').map((s) => s.trim()).filter(Boolean),
+        ...this.f, portfolio,
       });
       this.session.updateUser(me);
     }, 'Perfil actualizado');
@@ -110,7 +112,7 @@ export class MyProfilePage {
 
   private toForm(u: Me) {
     return {
-      displayName: u.displayName, headline: u.headline ?? '', bio: u.bio ?? '', location: u.location ?? '', skills: u.skills.join(', '),
+      displayName: u.displayName, headline: u.headline ?? '', bio: u.bio ?? '', location: u.location ?? '', skills: [...new Set(u.skills.map(skillValue))],
       portfolio: u.portfolio.map((l) => `${l.title} | ${l.url}`).join('\n'), profileVisibility: u.profileVisibility, cvVisibility: u.cvVisibility,
     };
   }
