@@ -1,0 +1,109 @@
+### Cliente HTTP de IntelliJ: abre este archivo y pulsa el play junto a cada petición.
+### Ejecuta primero "Registro" o "Login": el token se guarda solo en la variable {{token}}.
+
+@host = http://localhost:8080/api/v1
+
+### Registro
+POST {{host}}/auth/register
+Content-Type: application/json
+
+{
+  "email": "ana@example.com",
+  "password": "Devown1234",
+  "displayName": "Ana Pérez"
+}
+
+> {% client.global.set("token", response.body.accessToken); client.global.set("refresh", response.body.refreshToken); %}
+
+### Login
+POST {{host}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "ana@example.com",
+  "password": "Devown1234"
+}
+
+> {% client.global.set("token", response.body.accessToken); client.global.set("refresh", response.body.refreshToken); %}
+
+### Renovar tokens (el refresh token usado deja de valer)
+POST {{host}}/auth/refresh
+Content-Type: application/json
+
+{ "refreshToken": "{{refresh}}" }
+
+> {% client.global.set("token", response.body.accessToken); client.global.set("refresh", response.body.refreshToken); %}
+
+### Mi perfil
+GET {{host}}/users/me
+Authorization: Bearer {{token}}
+
+### Editar mi perfil
+PATCH {{host}}/users/me
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "headline": "Full Stack Developer",
+  "bio": "Desarrollo web, móvil y APIs REST.",
+  "skills": ["Java", "Angular", "MongoDB"],
+  "portfolio": [{ "title": "GitHub", "url": "https://github.com/ana" }]
+}
+
+### Buscar profesionales
+GET {{host}}/users?q=full&skill=java&page=0&size=10
+Authorization: Bearer {{token}}
+
+### Crear organización
+POST {{host}}/organizations
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "name": "Estudio Norte", "description": "Estudio digital" }
+
+> {% client.global.set("orgId", response.body.id); %}
+
+### Mis organizaciones
+GET {{host}}/organizations
+Authorization: Bearer {{token}}
+
+### Roles de la organización
+GET {{host}}/organizations/{{orgId}}/roles
+Authorization: Bearer {{token}}
+
+### Miembros
+GET {{host}}/organizations/{{orgId}}/members
+Authorization: Bearer {{token}}
+
+### Invitar (pon el id de un rol MEMBER o ADMIN de la petición de roles; el invitado debe estar registrado)
+POST {{host}}/organizations/{{orgId}}/members
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "email": "luis@example.com", "roleId": "PON_AQUI_EL_ID_DEL_ROL" }
+
+### Mis invitaciones pendientes (con el token del invitado)
+GET {{host}}/organizations/invitations
+Authorization: Bearer {{token}}
+
+### Aceptar invitación
+POST {{host}}/organizations/{{orgId}}/invitations/accept
+Authorization: Bearer {{token}}
+
+### Cerrar sesión
+POST {{host}}/auth/logout
+Content-Type: application/json
+
+{ "refreshToken": "{{refresh}}" }
+
+### Recuperar contraseña (el token aparece en la consola del backend)
+POST {{host}}/auth/forgot-password
+Content-Type: application/json
+
+{ "email": "ana@example.com" }
+
+### Nueva contraseña
+POST {{host}}/auth/reset-password
+Content-Type: application/json
+
+{ "token": "PEGA_AQUI_EL_TOKEN_DEL_LOG", "newPassword": "NuevaClave1234" }
