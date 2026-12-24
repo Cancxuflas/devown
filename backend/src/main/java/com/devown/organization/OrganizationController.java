@@ -1,5 +1,7 @@
 package com.devown.organization;
 
+import com.devown.organization.dto.RoleRequest;
+import org.springframework.web.bind.annotation.PutMapping;
 import com.devown.common.pagination.PageParams;
 import com.devown.common.pagination.PageResponse;
 import com.devown.common.security.CurrentUser;
@@ -86,6 +88,27 @@ public class OrganizationController {
     @Operation(summary = "Roles de la organización")
     public List<RoleDto> roles(@PathVariable String orgId) {
         return service.listRoles(orgId, CurrentUser.id());
+    }
+
+    @PostMapping("/{orgId}/roles")
+    @ResponseStatus(HttpStatus.CREATED)
+    @Operation(summary = "Crear un rol personalizado (plan Business)")
+    public RoleDto createRole(@PathVariable String orgId, @Valid @RequestBody RoleRequest request) {
+        return service.createRole(orgId, CurrentUser.id(), request);
+    }
+
+    @PutMapping("/{orgId}/roles/{roleId}")
+    @Operation(summary = "Editar un rol personalizado")
+    public RoleDto updateRole(@PathVariable String orgId, @PathVariable String roleId,
+                              @Valid @RequestBody RoleRequest request) {
+        return service.updateRole(orgId, CurrentUser.id(), roleId, request);
+    }
+
+    @DeleteMapping("/{orgId}/roles/{roleId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Operation(summary = "Eliminar un rol personalizado sin miembros")
+    public void deleteRole(@PathVariable String orgId, @PathVariable String roleId) {
+        service.deleteRole(orgId, CurrentUser.id(), roleId);
     }
 
     @GetMapping("/{orgId}/members")

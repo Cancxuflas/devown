@@ -1,5 +1,6 @@
 package com.devown.organization;
 
+import java.util.List;
 import com.devown.common.exception.ApiException;
 import com.devown.organization.model.Membership;
 import com.devown.organization.model.MembershipStatus;
@@ -32,6 +33,22 @@ public class OrganizationAccess {
         Role role = roles.findById(membership.getRoleId())
                 .orElseThrow(() -> new IllegalStateException("Rol inexistente en la membresía " + membership.getId()));
         return new Access(membership, role);
+    }
+
+    /** Igual que require, pero sin lanzar excepción. */
+    public boolean can(String organizationId, String userId, Permission permission) {
+        return memberships.findByOrganizationIdAndUserId(organizationId, userId)
+                .filter(m -> m.getStatus() == MembershipStatus.ACTIVE)
+                .flatMap(m -> roles.findById(m.getRoleId()))
+                .map(r -> r.getPermissions().contains(permission))
+                .orElse(false);
+    }
+
+    public List<String> organizationsWith(String userId, Permission permission) {
+        return memberships.findByUserIdAndStatus(userId, MembershipStatus.ACTIVE).stream()
+                .map(Membership::getOrganizationId)
+                .filter(id -> can(id, userId, permission))
+                .toList();
     }
 
     public Access require(String organizationId, String userId, Permission permission) {

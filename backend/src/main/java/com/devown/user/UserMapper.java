@@ -13,7 +13,7 @@ public final class UserMapper {
         return new MeResponse(
                 u.getId(), u.getEmail(), u.getDisplayName(), u.getHeadline(), u.getBio(), u.getLocation(),
                 u.getSkills(), u.getPortfolio(), u.getCvFileId() != null,
-                u.getProfileVisibility(), u.getCvVisibility(), u.getRole(), u.getCreatedAt());
+                u.getProfileVisibility(), u.getCvVisibility(), u.getRole(), u.getPlan(), u.getCreatedAt());
     }
 
     public static ProfileResponse toProfile(User u, boolean cvAvailable) {

@@ -1,5 +1,6 @@
 package com.devown.user.dto;
 
+import com.devown.user.model.UserPlan;
 import com.devown.user.model.PlatformRole;
 import com.devown.user.model.PortfolioLink;
 import com.devown.user.model.Visibility;
@@ -21,5 +22,6 @@ public record MeResponse(
         Visibility profileVisibility,
         Visibility cvVisibility,
         PlatformRole role,
+        UserPlan plan,
         Instant createdAt) {
 }

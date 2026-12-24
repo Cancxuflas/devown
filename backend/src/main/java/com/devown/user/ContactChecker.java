@@ -1,11 +1,18 @@
 package com.devown.user;
 
-/**
- * Indica si dos usuarios son contactos (aceptados por ambas partes).
- * La implementación real llegará con el módulo "network"; hasta entonces nadie es contacto de nadie,
- * así que la visibilidad CONTACTS se comporta como PRIVATE para terceros.
- */
+import java.util.Set;
+
+/** Relaciones entre usuarios que condicionan la visibilidad. La implementación está en el módulo "network". */
 public interface ContactChecker {
 
+    /** Contactos aceptados por ambas partes. */
     boolean areContacts(String userIdA, String userIdB);
+
+    /** Hay un bloqueo entre ambos, en cualquiera de los dos sentidos. */
+    boolean isBlocked(String userIdA, String userIdB);
+
+    /** Usuarios a los que he bloqueado o que me han bloqueado. */
+    Set<String> blockedWith(String userId);
+
+    Set<String> contactIds(String userId);
 }

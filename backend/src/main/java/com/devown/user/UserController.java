@@ -51,6 +51,6 @@ public class UserController {
             @RequestParam(required = false) String skill,
             @RequestParam(required = false) Integer page,
             @RequestParam(required = false) Integer size) {
-        return service.search(q, skill, PageParams.of(page, size));
+        return service.search(CurrentUser.id(), q, skill, PageParams.of(page, size));
     }
 }

@@ -12,7 +12,7 @@ import java.util.Set;
 
 /**
  * Rol dentro de una organización. Cada organización tiene OWNER, ADMIN y MEMBER (system = true);
- * los roles personalizados (plan Business) se añadirán después.
+ * los roles personalizados necesitan el plan Business.
  */
 @Document("roles")
 @CompoundIndex(name = "org_name_unique", def = "{'organizationId': 1, 'name': 1}", unique = true)

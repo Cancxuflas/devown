@@ -36,13 +36,14 @@ public class User {
     private List<String> skills = new ArrayList<>();
     private List<PortfolioLink> portfolio = new ArrayList<>();
 
-    /** Referencia al PDF del currículum (módulo de archivos, pendiente). */
+    /** Referencia al PDF del currículum. */
     private String cvFileId;
 
     private Visibility profileVisibility = Visibility.PUBLIC;
     private Visibility cvVisibility = Visibility.CONTACTS;
 
     private PlatformRole role = PlatformRole.USER;
+    private UserPlan plan = UserPlan.FREE;
     private UserStatus status = UserStatus.ACTIVE;
 
     @CreatedDate

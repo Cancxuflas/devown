@@ -1,0 +1,148 @@
+package com.devown.file;
+
+import com.devown.common.config.AppProperties;
+import com.devown.common.exception.ApiException;
+import com.devown.file.model.FileKind;
+import com.devown.file.model.StoredFile;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.core.io.FileSystemResource;
+import org.springframework.core.io.Resource;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
+import java.util.Collection;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+
+/**
+ * Almacenamiento privado. Este servicio no decide quién puede leer un archivo: lo comprueba antes
+ * el módulo al que pertenece (perfil para los CV, proyecto para los entregables).
+ */
+@Slf4j
+@Service
+public class FileService {
+
+    static final long MAX_CV_BYTES = 5L * 1024 * 1024;
+    static final long MAX_DELIVERABLE_BYTES = 10L * 1024 * 1024;
+    private static final Set<String> DELIVERABLE_EXTENSIONS = Set.of(
+            "pdf", "zip", "png", "jpg", "jpeg", "webp", "txt", "md", "csv", "docx", "xlsx", "pptx", "fig");
+
+    private final StoredFileRepository files;
+    private final Path root;
+
+    public FileService(StoredFileRepository files, AppProperties props) {
+        this.files = files;
+        this.root = Path.of(props.files().storagePath()).toAbsolutePath().normalize();
+    }
+
+    public StoredFile storeCv(String ownerId, MultipartFile file) {
+        checkSize(file, MAX_CV_BYTES);
+        try (InputStream in = file.getInputStream()) {
+            if (!new String(in.readNBytes(5), StandardCharsets.US_ASCII).equals("%PDF-")) {
+                throw ApiException.badRequest("INVALID_FILE_TYPE", "El currículum debe ser un PDF");
+            }
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        return store(ownerId, null, FileKind.CV, file, MediaType.APPLICATION_PDF_VALUE);
+    }
+
+    public StoredFile storeDeliverable(String ownerId, String projectId, MultipartFile file) {
+        checkSize(file, MAX_DELIVERABLE_BYTES);
+        String name = cleanName(file.getOriginalFilename());
+        String extension = name.substring(name.lastIndexOf('.') + 1).toLowerCase(Locale.ROOT);
+        if (!DELIVERABLE_EXTENSIONS.contains(extension)) {
+            throw ApiException.badRequest("INVALID_FILE_TYPE", "Ese tipo de archivo no está permitido");
+        }
+        return store(ownerId, projectId, FileKind.DELIVERABLE, file, MediaType.APPLICATION_OCTET_STREAM_VALUE);
+    }
+
+    /** Respuesta de descarga. Quien la llama debe haber comprobado antes los permisos. */
+    public ResponseEntity<Resource> download(String fileId) {
+        StoredFile file = files.findById(fileId).orElseThrow(FileService::notFound);
+        Path path = root.resolve(file.getStorageKey());
+        if (!Files.isRegularFile(path)) {
+            throw notFound();
+        }
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(file.getContentType()))
+                .contentLength(file.getSize())
+                .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment()
+                        .filename(file.getName(), StandardCharsets.UTF_8).build().toString())
+                .header(HttpHeaders.CACHE_CONTROL, "private, no-store")
+                .body(new FileSystemResource(path));
+    }
+
+    public Map<String, StoredFile> byIds(Collection<String> ids) {
+        List<String> present = ids.stream().filter(Objects::nonNull).toList();
+        return files.findAllById(present).stream().collect(Collectors.toMap(StoredFile::getId, Function.identity()));
+    }
+
+    public void delete(String fileId) {
+        files.findById(fileId).ifPresent(f -> {
+            files.delete(f);
+            try {
+                Files.deleteIfExists(root.resolve(f.getStorageKey()));
+            } catch (IOException e) {
+                log.warn("No se pudo borrar el archivo {}", f.getStorageKey(), e);
+            }
+        });
+    }
+
+    private StoredFile store(String ownerId, String projectId, FileKind kind, MultipartFile file, String contentType) {
+        String key = UUID.randomUUID().toString();
+        try {
+            Files.createDirectories(root);
+            file.transferTo(root.resolve(key));
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        StoredFile stored = new StoredFile();
+        stored.setOwnerId(ownerId);
+        stored.setProjectId(projectId);
+        stored.setKind(kind);
+        stored.setName(cleanName(file.getOriginalFilename()));
+        stored.setContentType(contentType);
+        stored.setSize(file.getSize());
+        stored.setStorageKey(key);
+        return files.save(stored);
+    }
+
+    private static void checkSize(MultipartFile file, long max) {
+        if (file.isEmpty()) {
+            throw ApiException.badRequest("EMPTY_FILE", "El archivo está vacío");
+        }
+        if (file.getSize() > max) {
+            throw ApiException.badRequest("FILE_TOO_LARGE",
+                    "El archivo supera el límite de " + max / (1024 * 1024) + " MB");
+        }
+    }
+
+    private static String cleanName(String original) {
+        String name = original == null ? "archivo" : original.replaceAll("^.*[/\\\\]", "").replaceAll("\\p{Cntrl}", "");
+        if (name.isBlank()) {
+            return "archivo";
+        }
+        return name.length() > 120 ? name.substring(name.length() - 120) : name;
+    }
+
+    private static ApiException notFound() {
+        return ApiException.notFound("FILE_NOT_FOUND", "Archivo no encontrado");
+    }
+}

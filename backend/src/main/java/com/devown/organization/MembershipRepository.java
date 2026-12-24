@@ -20,5 +20,7 @@ public interface MembershipRepository extends MongoRepository<Membership, String
                                                      Collection<MembershipStatus> statuses,
                                                      Pageable pageable);
 
+    boolean existsByRoleIdAndStatusIn(String roleId, Collection<MembershipStatus> statuses);
+
     void deleteByOrganizationId(String organizationId);
 }

@@ -1,5 +1,12 @@
 package com.devown.common.security;
 
+import com.devown.user.UserRepository;
+import com.devown.user.model.UserStatus;
+import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
+import org.springframework.security.oauth2.core.OAuth2Error;
+import org.springframework.security.oauth2.core.OAuth2TokenValidator;
+import org.springframework.security.oauth2.core.OAuth2TokenValidatorResult;
+import org.springframework.security.oauth2.jwt.Jwt;
 import com.devown.common.config.AppProperties;
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
 import org.springframework.context.annotation.Bean;
@@ -27,11 +34,16 @@ public class JwtConfig {
     }
 
     @Bean
-    public JwtDecoder jwtDecoder(AppProperties props) {
+    public JwtDecoder jwtDecoder(AppProperties props, UserRepository users) {
         NimbusJwtDecoder decoder = NimbusJwtDecoder.withSecretKey(secretKey(props))
                 .macAlgorithm(MacAlgorithm.HS256)
                 .build();
-        decoder.setJwtValidator(JwtValidators.createDefaultWithIssuer(props.jwt().issuer()));
+        // Una cuenta suspendida pierde el acceso al momento, sin esperar a que caduque su token.
+        OAuth2TokenValidator<Jwt> activeUser = jwt -> users.existsByIdAndStatus(jwt.getSubject(), UserStatus.ACTIVE)
+                ? OAuth2TokenValidatorResult.success()
+                : OAuth2TokenValidatorResult.failure(new OAuth2Error("invalid_token", "Cuenta no activa", null));
+        decoder.setJwtValidator(new DelegatingOAuth2TokenValidator<>(
+                JwtValidators.createDefaultWithIssuer(props.jwt().issuer()), activeUser));
         return decoder;
     }
 

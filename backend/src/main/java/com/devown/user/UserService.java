@@ -1,5 +1,7 @@
 package com.devown.user;
 
+import com.devown.file.FileService;
+import com.devown.user.model.UserPlan;
 import com.devown.common.exception.ApiException;
 import com.devown.common.pagination.PageParams;
 import com.devown.common.pagination.PageResponse;
@@ -32,6 +34,7 @@ public class UserService {
     private final UserRepository users;
     private final MongoTemplate mongo;
     private final ContactChecker contacts;
+    private final FileService files;
 
     public User getOrThrow(String id) {
         return users.findById(id)
@@ -68,21 +71,56 @@ public class UserService {
      * para no revelar que el usuario existe.
      */
     public ProfileResponse getProfile(String targetId, String viewerId) {
-        User target = users.findById(targetId)
-                .filter(u -> u.getStatus() == UserStatus.ACTIVE)
-                .orElseThrow(() -> ApiException.notFound("USER_NOT_FOUND", "Usuario no encontrado"));
-
-        if (!canSee(target.getProfileVisibility(), target, viewerId)) {
-            throw ApiException.notFound("USER_NOT_FOUND", "Usuario no encontrado");
-        }
+        User target = requireVisible(targetId, viewerId);
         boolean cvAvailable = target.getCvFileId() != null && canSee(target.getCvVisibility(), target, viewerId);
         return UserMapper.toProfile(target, cvAvailable);
     }
 
+    public User requireActive(String id) {
+        return users.findById(id)
+                .filter(u -> u.getStatus() == UserStatus.ACTIVE)
+                .orElseThrow(() -> ApiException.notFound("USER_NOT_FOUND", "Usuario no encontrado"));
+    }
+
+    public User requireVisible(String targetId, String viewerId) {
+        User target = requireActive(targetId);
+        if (!canSee(target.getProfileVisibility(), target, viewerId)) {
+            throw ApiException.notFound("USER_NOT_FOUND", "Usuario no encontrado");
+        }
+        return target;
+    }
+
+    /** Sustituye el currículum (o lo quita, con null) y borra el archivo anterior. */
+    public MeResponse replaceCv(String userId, String fileId) {
+        User u = getOrThrow(userId);
+        String previous = u.getCvFileId();
+        u.setCvFileId(fileId);
+        u = users.save(u);
+        if (previous != null) {
+            files.delete(previous);
+        }
+        return UserMapper.toMe(u);
+    }
+
+    public String visibleCvFileId(String targetId, String viewerId) {
+        User target = requireVisible(targetId, viewerId);
+        if (target.getCvFileId() == null || !canSee(target.getCvVisibility(), target, viewerId)) {
+            throw ApiException.notFound("CV_NOT_AVAILABLE", "El currículum no está disponible");
+        }
+        return target.getCvFileId();
+    }
+
+    public MeResponse changePlan(String userId, UserPlan plan) {
+        User u = getOrThrow(userId);
+        u.setPlan(plan);
+        return UserMapper.toMe(users.save(u));
+    }
+
     /** Búsqueda de profesionales (RF04): solo perfiles activos y públicos. */
-    public PageResponse<ProfileResponse> search(String q, String skill, PageParams params) {
+    public PageResponse<ProfileResponse> search(String viewerId, String q, String skill, PageParams params) {
         Criteria c = Criteria.where("status").is(UserStatus.ACTIVE)
-                .and("profileVisibility").is(Visibility.PUBLIC);
+                .and("profileVisibility").is(Visibility.PUBLIC)
+                .and("_id").nin(contacts.blockedWith(viewerId));
 
         if (skill != null && !skill.isBlank()) {
             c = c.and("skills").is(skill.trim().toLowerCase(Locale.ROOT));
@@ -107,6 +145,9 @@ public class UserService {
     private boolean canSee(Visibility visibility, User owner, String viewerId) {
         if (owner.getId().equals(viewerId)) {
             return true;
+        }
+        if (contacts.isBlocked(owner.getId(), viewerId)) {
+            return false;
         }
         return switch (visibility) {
             case PUBLIC -> true;
