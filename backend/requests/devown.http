@@ -107,3 +107,116 @@ POST {{host}}/auth/reset-password
 Content-Type: application/json
 
 { "token": "PEGA_AQUI_EL_TOKEN_DEL_LOG", "newPassword": "NuevaClave1234" }
+
+
+### ---------------------------------------------------------------------------------------------
+### Recorrido completo con los datos de ejemplo (SEED_DATA=true). Ejecuta las peticiones en orden.
+### ---------------------------------------------------------------------------------------------
+
+### Entrar como Álex, que publica
+POST {{host}}/auth/login
+Content-Type: application/json
+
+{ "email": "alex@devown.test", "password": "Devown1234" }
+
+> {% client.global.set("alex", response.body.accessToken); %}
+
+### Entrar como Laura, que colabora
+POST {{host}}/auth/login
+Content-Type: application/json
+
+{ "email": "laura@devown.test", "password": "Devown1234" }
+
+> {% client.global.set("laura", response.body.accessToken); client.global.set("lauraId", response.body.user.id); %}
+
+### Publicar una oportunidad (importes en céntimos)
+POST {{host}}/opportunities
+Authorization: Bearer {{alex}}
+Content-Type: application/json
+
+{
+  "title": "App de reservas",
+  "description": "Diseño de una app de reservas",
+  "sector": "Hostelería",
+  "skills": ["figma", "ux"],
+  "budgetCents": 125000,
+  "slots": 1,
+  "remote": true,
+  "visibility": "PUBLIC"
+}
+
+> {% client.global.set("oppId", response.body.id); %}
+
+### Buscar oportunidades
+GET {{host}}/opportunities?skill=figma&remote=true
+Authorization: Bearer {{laura}}
+
+### Solicitar participar
+POST {{host}}/opportunities/{{oppId}}/applications
+Authorization: Bearer {{laura}}
+Content-Type: application/json
+
+{ "message": "Me interesa", "roleTitle": "UX", "amountCents": 120000 }
+
+> {% client.global.set("appId", response.body.id); %}
+
+### Aceptar la solicitud y proponer condiciones
+POST {{host}}/applications/{{appId}}/accept
+Authorization: Bearer {{alex}}
+Content-Type: application/json
+
+{ "roleTitle": "UX", "amountCents": 120000, "terms": "Entrega en 30 días" }
+
+> {% client.global.set("projectId", response.body.projectId); %}
+
+### Ver el acuerdo propuesto
+GET {{host}}/projects/{{projectId}}/agreements
+Authorization: Bearer {{laura}}
+
+> {% client.global.set("agreementId", response.body[0].id); %}
+
+### Aceptar el acuerdo y entrar en el proyecto
+POST {{host}}/projects/{{projectId}}/agreements/{{agreementId}}/accept
+Authorization: Bearer {{laura}}
+
+### Crear una tarea
+POST {{host}}/projects/{{projectId}}/tasks
+Authorization: Bearer {{alex}}
+Content-Type: application/json
+
+{ "title": "Preparar wireframes", "assigneeId": "{{lauraId}}" }
+
+> {% client.global.set("taskId", response.body.id); %}
+
+### Completar la tarea
+PATCH {{host}}/projects/{{projectId}}/tasks/{{taskId}}/state
+Authorization: Bearer {{laura}}
+Content-Type: application/json
+
+{ "state": "DONE" }
+
+### Finalizar el proyecto
+POST {{host}}/projects/{{projectId}}/finish
+Authorization: Bearer {{alex}}
+
+### Valorar
+POST {{host}}/projects/{{projectId}}/reviews
+Authorization: Bearer {{alex}}
+Content-Type: application/json
+
+{ "recipientId": "{{lauraId}}", "score": 5, "comment": "Muy buen trabajo" }
+
+### Historial profesional de Laura
+GET {{host}}/users/{{lauraId}}/history
+Authorization: Bearer {{alex}}
+
+### Escribir a Laura
+POST {{host}}/conversations
+Authorization: Bearer {{alex}}
+Content-Type: application/json
+
+{ "userId": "{{lauraId}}", "content": "¿Repetimos?" }
+
+### Mis avisos
+GET {{host}}/notifications
+Authorization: Bearer {{laura}}

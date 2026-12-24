@@ -1,56 +1,148 @@
 # Devown
 
-Plataforma de conexión y colaboración profesional. Proyecto final DAM 2026-2027.
+Plataforma de conexión y colaboración profesional. Proyecto final de DAM 2026-2027.
+
+Un profesional publica o encuentra una oportunidad, forma un equipo con condiciones acordadas, trabaja en un
+espacio compartido y, al terminar, conserva las valoraciones y los contactos para volver a colaborar.
 
 ## Estructura
 
-- `backend/`  API REST + WebSocket (Java 21, Spring Boot 4.2, MongoDB)
-- `frontend/` Web y Android (Ionic, Angular, Capacitor) — pendiente
-- `docker-compose.yml` MongoDB para desarrollo
+| Carpeta | Contenido |
+|---|---|
+| `backend/` | API REST y WebSocket: Java 21, Spring Boot 4.2, Spring Security, MongoDB |
+| `frontend/` | Web y Android: Angular 22, Ionic 9, Capacitor 9 |
+| `database/seed/` | Datos de ejemplo en JSON, un archivo por colección |
+| `docker-compose.yml` | MongoDB 7 para desarrollo |
 
 ## Requisitos
 
-- JDK 21
-- Node.js 20+ (LTS)
-- Docker Desktop
-- Android Studio (solo para compilar Android)
+- JDK 21 o posterior (el código se genera para Java 21)
+- Node.js 24 (versión con la que se ha probado)
+- Docker Desktop, o un MongoDB 7 o posterior propio
+- Android Studio, con la plataforma Android 37, solo para compilar la app
 
 ## Arranque
 
 ```bash
-cp .env.example .env              # edita contraseñas y JWT_SECRET
+cp .env.example .env              # cambia las contraseñas y JWT_SECRET
 docker compose up -d mongodb
+
 cd backend
-./mvnw spring-boot:run            # o ejecutar BackendApplication desde IntelliJ
+./mvnw spring-boot:run            # en Windows: .\mvnw.cmd spring-boot:run
+
+cd ../frontend                    # en otra terminal
+npm install
+npx ionic serve                   # o npm start; abre http://localhost:8100
 ```
 
 - Swagger UI: http://localhost:8080/swagger-ui.html
-- Peticiones de prueba para IntelliJ: `backend/requests/devown.http`
+- Contrato OpenAPI: http://localhost:8080/v3/api-docs (se puede importar en Postman)
+- Peticiones para IntelliJ: `backend/requests/devown.http`
 
-Si ejecutas desde IntelliJ, el directorio de trabajo debe ser `backend/` (así encuentra `../.env`).
+Desde IntelliJ, el directorio de trabajo debe ser `backend/`, para que encuentre `../.env`.
 
-## Backend: estructura de paquetes (`com.devown`)
+En Windows, clona el repositorio en una ruta corta (por ejemplo `C:\dev\devown`): el compilador de Sass falla con
+rutas de más de 260 caracteres.
 
-| Paquete | Contenido |
+### Datos de ejemplo
+
+Con `SEED_DATA=true` la API carga `database/seed` al arrancar, solo si la base de datos está vacía. La contraseña de
+todas las cuentas es `Devown1234`.
+
+| Cuenta | Para probar |
 |---|---|
-| `common/config` | Propiedades `app.*`, auditoría de Mongo, OpenAPI |
-| `common/security` | Filtro JWT, CORS, manejo de 401/403, `CurrentUser` |
-| `common/exception` | `ApiException` y manejo global de errores (formato único `ApiError`) |
-| `common/pagination` | `PageParams` (máx. 50 por página) y `PageResponse` |
-| `auth` | Registro, login, refresh con rotación, logout, recuperación de contraseña |
-| `user` | Perfil, habilidades, portfolio, visibilidad, búsqueda de profesionales |
-| `organization` | Organizaciones, membresías, roles y permisos, invitaciones |
+| `alex@devown.test` | Plan Pro, colaborador en un proyecto activo, chats y solicitudes |
+| `laura@devown.test`, `daniel@devown.test` | Colaboradores y contactos |
+| `marta@devown.test` | Propietaria de Estudio Norte (plan Business) |
+| `pablo@devown.test` | Propietario de Agencia Creativa |
+| `admin@devown.test` | Administración: denuncias, cuentas y registro |
 
-Cada módulo sigue `dto/` + `model/` + repository + service + controller.
+Estas cuentas son públicas: usa `SEED_DATA=false` en cualquier entorno real. El rol de administrador no se puede
+obtener desde la aplicación; se asigna en MongoDB:
 
-## Endpoints actuales (`/api/v1`)
+```js
+db.users.updateOne({ email: "persona@ejemplo.com" }, { $set: { role: "ADMIN" } })
+```
 
-- `auth`: `POST register | login | refresh | logout | forgot-password | reset-password`
-- `users`: `GET /me`, `PATCH /me`, `GET /{id}`, `GET ?q=&skill=&page=&size=`
-- `organizations`: crear, listar las mías, detalle, editar, roles, miembros (paginado),
-  invitar, cambiar rol, expulsar/salir, invitaciones propias (aceptar/rechazar)
+## Android
 
-## Pendiente (siguientes módulos)
+```bash
+cd frontend
+npx ionic build && npx cap sync android
+adb reverse tcp:8080 tcp:8080     # conecta el localhost del dispositivo con el ordenador
+npx cap open android              # y ejecutar desde Android Studio
+```
 
-`opportunity` (+ solicitudes), `project` (tareas, entregas, acuerdos), `review`, `network`
-(seguir, contactos, publicaciones), `chat` (WebSocket/STOMP), `notification`, `file` (CV y entregables).
+`adb reverse` sirve para el emulador y para un móvil por USB, y hay que repetirlo al reconectar el dispositivo.
+La dirección `10.0.2.2` no funciona en Android 17 sin un permiso adicional de red local.
+
+La app permite HTTP sin cifrar para poder usar la API local. Antes de publicarla hay que servir la API por HTTPS,
+cambiar `apiUrl` en `src/environments/environment.ts` y quitar `server` de `capacitor.config.ts`.
+
+## Pruebas
+
+```bash
+cd backend
+./mvnw test
+```
+
+Necesitan un MongoDB sin autenticación en `localhost:27017`, o la dirección de otro en `MONGODB_TEST_URI`. Usan la
+base `devown_test`, **que se vacía en cada ejecución**. Con el MongoDB de `docker-compose.yml`:
+
+```bash
+MONGODB_TEST_URI="mongodb://devown:TU_PASSWORD@localhost:27017/devown_test?authSource=admin" ./mvnw test
+```
+
+Cubren el recorrido de la oportunidad a la valoración, los permisos y el aislamiento entre organizaciones, y el
+chat por WebSocket. El frontend no tiene pruebas automáticas.
+
+## Requisitos funcionales
+
+| Requisito | Backend (`com.devown`) | Pantalla |
+|---|---|---|
+| RF01 Cuentas | `auth`, `user` | Acceso, registro y recuperación |
+| RF02 Perfil, portfolio y currículum | `user`, `file` | Mi perfil, Perfil |
+| RF03 Organizaciones y roles | `organization` | Organizaciones |
+| RF04 Oportunidades, profesionales, solicitudes e invitaciones | `opportunity`, `user` | Oportunidades, Profesionales, Solicitudes |
+| RF05 Seguimiento, contactos y publicaciones | `network`, `post` | Inicio, Mi red |
+| RF06 Chat, bloqueo y denuncias | `chat`, `network`, `moderation` | Mensajes, Administración |
+| RF07 Equipo, permisos, tareas y entregas | `project` | Proyecto |
+| RF08 Remuneración acordada y sus cambios | `project` | Proyecto > Acuerdos |
+| RF09 Cierre y valoraciones | `project`, `review` | Proyecto > Valorar |
+| RF10 Historial y avisos | `audit`, `review`, `notification` | Perfil, Proyecto > Actividad, Avisos |
+
+Cada módulo sigue `dto/` + `model/` + repository + service + controller. Lo común (errores, paginación, seguridad)
+está en `common`.
+
+## Reglas principales
+
+- **Acuerdos.** Un colaborador no entra en el proyecto hasta aceptar sus condiciones. Cada cambio crea una versión
+  nueva y las anteriores se conservan. Solo ven un acuerdo la persona interesada y quien gestiona los acuerdos.
+- **Tareas.** Un colaborador solo mueve las suyas; con el permiso de tareas puede gestionarlas todas.
+- **Mensajes.** Quien no es contacto ni colaborador envía una solicitud, que la otra persona acepta o rechaza.
+- **Valoraciones.** Una por persona y proyecto, solo cuando el proyecto ha terminado.
+
+| | Free | Pro (9,99 €/mes) | Business (24,99 €/mes) |
+|---|---|---|---|
+| Se aplica a | Persona u organización | Persona | Organización |
+| Oportunidades y proyectos propios activos | 3 | Sin límite | Sin límite |
+| Cambiar un acuerdo ya aceptado | No | Sí | En sus proyectos |
+| Filtro por presupuesto y estadísticas | No | Sí | No aplica |
+| Miembros de la organización | 3 | No aplica | Sin límite |
+| Roles personalizados | No | No aplica | Sí |
+
+Los planes se activan sin cobro. Devown registra los importes acordados, pero no realiza pagos.
+
+## Seguridad
+
+- Contraseñas con BCrypt; token de acceso de 15 minutos y token de renovación rotatorio, guardado como hash.
+- Los permisos se comprueban en la API y en el WebSocket; la interfaz solo oculta lo que no se puede hacer.
+- Una cuenta suspendida pierde el acceso en la siguiente petición.
+- Los archivos se guardan fuera de la carpeta pública y se descargan con autorización. Currículum: PDF de hasta
+  5 MB; entregas: hasta 10 MB.
+- `.env` no se sube a Git. En producción usa `LOG_RESET_TOKEN=false`: en desarrollo el código para recuperar la
+  contraseña se escribe en la consola, porque todavía no se envían correos.
+
+## Fuera de esta versión
+
+Pagos reales, notificaciones push, calendario, integración con GitHub y versión para iOS.
