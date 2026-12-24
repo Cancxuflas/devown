@@ -1,0 +1,7 @@
+[
+  {"_id":{"$oid":"676000000000000000000143"},"conversationId":"676000000000000000000142","senderId":"676000000000000000000102","content":"Buenas, ¿te interesa colaborar en una tienda online?","status":"VISIBLE","createdAt":{"$date":"2026-12-14T09:00:00Z"}},
+  {"_id":{"$oid":"676000000000000000000144"},"conversationId":"676000000000000000000142","senderId":"676000000000000000000100","content":"Sí, tengo disponibilidad. ¿Qué tecnologías necesitáis?","status":"VISIBLE","createdAt":{"$date":"2026-12-14T09:05:00Z"}},
+  {"_id":{"$oid":"676000000000000000000145"},"conversationId":"676000000000000000000142","senderId":"676000000000000000000102","content":"Java y MongoDB. Te envío la propuesta del proyecto.","status":"VISIBLE","createdAt":{"$date":"2026-12-14T09:07:00Z"}},
+  {"_id":{"$oid":"676000000000000000000147"},"conversationId":"676000000000000000000146","senderId":"676000000000000000000103","content":"¡Bienvenidos al equipo!","status":"VISIBLE","createdAt":{"$date":"2026-12-10T11:00:00Z"}},
+  {"_id":{"$oid":"676000000000000000000148"},"conversationId":"676000000000000000000146","senderId":"676000000000000000000101","content":"He subido la guía de estilos.","status":"VISIBLE","createdAt":{"$date":"2026-12-16T10:05:00Z"}}
+]

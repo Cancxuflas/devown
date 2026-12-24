@@ -1,0 +1,9 @@
+[
+  {"_id":{"$oid":"67600000000000000000012c"},"projectId":"676000000000000000000117","authorId":"676000000000000000000102","recipientId":"676000000000000000000100","score":5,"comment":"Muy claro y siempre a tiempo.","createdAt":{"$date":"2026-11-11T10:00:00Z"}},
+  {"_id":{"$oid":"67600000000000000000012d"},"projectId":"676000000000000000000117","authorId":"676000000000000000000101","recipientId":"676000000000000000000100","score":5,"comment":"Da gusto trabajar con Álex.","createdAt":{"$date":"2026-11-12T10:00:00Z"}},
+  {"_id":{"$oid":"67600000000000000000012e"},"projectId":"676000000000000000000117","authorId":"676000000000000000000100","recipientId":"676000000000000000000101","score":5,"comment":"Diseños impecables.","createdAt":{"$date":"2026-11-12T11:00:00Z"}},
+  {"_id":{"$oid":"67600000000000000000012f"},"projectId":"676000000000000000000117","authorId":"676000000000000000000100","recipientId":"676000000000000000000102","score":4,"comment":"Buena coordinación.","createdAt":{"$date":"2026-11-12T12:00:00Z"}},
+  {"_id":{"$oid":"676000000000000000000130"},"projectId":"676000000000000000000118","authorId":"676000000000000000000103","recipientId":"676000000000000000000100","score":5,"comment":"Repetiremos seguro.","createdAt":{"$date":"2026-11-29T10:00:00Z"}},
+  {"_id":{"$oid":"676000000000000000000131"},"projectId":"676000000000000000000118","authorId":"676000000000000000000102","recipientId":"676000000000000000000100","score":4,"comment":"Gran trabajo en la aplicación.","createdAt":{"$date":"2026-11-29T11:00:00Z"}},
+  {"_id":{"$oid":"676000000000000000000132"},"projectId":"676000000000000000000118","authorId":"676000000000000000000103","recipientId":"676000000000000000000102","score":5,"comment":"API sólida y bien documentada.","createdAt":{"$date":"2026-11-29T12:00:00Z"}}
+]

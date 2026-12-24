@@ -1,0 +1,5 @@
+[
+  {"_id":{"$oid":"676000000000000000000125"},"actorId":"676000000000000000000103","action":"PROJECT_CREATED","targetId":"676000000000000000000116","projectId":"676000000000000000000116","detail":"Proyecto creado a partir de la oportunidad","createdAt":{"$date":"2026-12-10T09:00:00Z"}},
+  {"_id":{"$oid":"676000000000000000000126"},"actorId":"676000000000000000000100","action":"AGREEMENT_ACCEPTED","targetId":"676000000000000000000116","projectId":"676000000000000000000116","detail":"Condiciones aceptadas (versión 1)","createdAt":{"$date":"2026-12-10T10:00:00Z"}},
+  {"_id":{"$oid":"676000000000000000000127"},"actorId":"676000000000000000000101","action":"DELIVERABLE_SUBMITTED","targetId":"676000000000000000000116","projectId":"676000000000000000000116","detail":"Nueva entrega: Guía de estilos v1","createdAt":{"$date":"2026-12-16T10:00:00Z"}}
+]

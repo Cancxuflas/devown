@@ -1,0 +1,4 @@
+[
+  {"_id":{"$oid":"676000000000000000000142"},"status":"ACTIVE","participantIds":["676000000000000000000100","676000000000000000000102"],"key":"676000000000000000000100:676000000000000000000102","type":"DIRECT","requestedBy":"676000000000000000000102","lastMessage":"Java y MongoDB. Te envío la propuesta del proyecto.","lastSenderId":"676000000000000000000102","lastMessageAt":{"$date":"2026-12-14T09:07:00Z"},"readAt":{}},
+  {"_id":{"$oid":"676000000000000000000146"},"status":"ACTIVE","participantIds":["676000000000000000000103","676000000000000000000100","676000000000000000000101"],"key":"project:676000000000000000000116","type":"PROJECT","projectId":"676000000000000000000116","title":"Plataforma e-commerce","lastMessage":"He subido la guía de estilos.","lastSenderId":"676000000000000000000101","lastMessageAt":{"$date":"2026-12-16T10:05:00Z"},"readAt":{}}
+]

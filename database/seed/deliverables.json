@@ -1,0 +1,3 @@
+[
+  {"_id":{"$oid":"676000000000000000000124"},"projectId":"676000000000000000000116","taskId":"676000000000000000000121","authorId":"676000000000000000000101","title":"Guía de estilos v1","note":"Colores, tipografías y componentes base.","state":"APPROVED","reviewComment":"Perfecto, seguimos.","reviewedBy":"676000000000000000000103","createdAt":{"$date":"2026-12-16T10:00:00Z"}}
+]

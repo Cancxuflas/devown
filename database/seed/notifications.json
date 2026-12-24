@@ -1,0 +1,5 @@
+[
+  {"_id":{"$oid":"676000000000000000000149"},"userId":"676000000000000000000100","type":"APPLICATION","text":"Daniel R. solicita participar en Web para inmobiliaria","link":"/solicitudes","read":false,"createdAt":{"$date":"2026-12-12T10:00:00Z"}},
+  {"_id":{"$oid":"67600000000000000000014a"},"userId":"676000000000000000000100","type":"CONTACT","text":"Marta Soler quiere añadirte a sus contactos","link":"/red","read":false,"createdAt":{"$date":"2026-12-13T09:00:00Z"}},
+  {"_id":{"$oid":"67600000000000000000014b"},"userId":"676000000000000000000101","type":"APPLICATION","text":"Pablo Vidal te invita a colaborar en Identidad visual","link":"/solicitudes","read":false,"createdAt":{"$date":"2026-12-13T10:00:00Z"}}
+]

@@ -1,0 +1,5 @@
+[
+  {"_id":{"$oid":"67600000000000000000013e"},"authorId":"676000000000000000000102","type":"PROJECT","visibility":"PUBLIC","status":"VISIBLE","content":"Proyecto finalizado con 3 colaboradores.","likedBy":["676000000000000000000100"],"commentCount":{"$numberLong":"0"},"createdAt":{"$date":"2026-11-28T13:00:00Z"}},
+  {"_id":{"$oid":"67600000000000000000013f"},"authorId":"676000000000000000000103","type":"OPPORTUNITY","visibility":"PUBLIC","status":"VISIBLE","content":"Buscamos colaboración para una app.","likedBy":["676000000000000000000100","676000000000000000000102"],"commentCount":{"$numberLong":"0"},"createdAt":{"$date":"2026-12-02T10:30:00Z"}},
+  {"_id":{"$oid":"676000000000000000000140"},"authorId":"676000000000000000000101","type":"UPDATE","visibility":"PUBLIC","status":"VISIBLE","content":"Nuevo portfolio de interfaces web.","likedBy":["676000000000000000000100"],"commentCount":{"$numberLong":"1"},"createdAt":{"$date":"2026-12-15T09:00:00Z"}}
+]

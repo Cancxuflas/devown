@@ -1,0 +1,7 @@
+[
+  {"_id":{"$oid":"67600000000000000000011f"},"projectId":"676000000000000000000116","assigneeId":"676000000000000000000100","title":"Modelo de datos","state":"DONE","dueDate":{"$date":"2027-04-15T12:00:00Z"},"createdAt":{"$date":"2026-12-11T09:00:00Z"}},
+  {"_id":{"$oid":"676000000000000000000120"},"projectId":"676000000000000000000116","assigneeId":"676000000000000000000100","title":"Registro de usuario","state":"DONE","dueDate":{"$date":"2027-04-15T12:00:00Z"},"createdAt":{"$date":"2026-12-11T09:01:00Z"}},
+  {"_id":{"$oid":"676000000000000000000121"},"projectId":"676000000000000000000116","assigneeId":"676000000000000000000101","title":"Guía de estilos","state":"DONE","dueDate":{"$date":"2027-04-15T12:00:00Z"},"createdAt":{"$date":"2026-12-11T09:02:00Z"}},
+  {"_id":{"$oid":"676000000000000000000122"},"projectId":"676000000000000000000116","assigneeId":"676000000000000000000100","title":"API catálogo","state":"IN_PROGRESS","dueDate":{"$date":"2027-04-15T12:00:00Z"},"createdAt":{"$date":"2026-12-11T09:03:00Z"}},
+  {"_id":{"$oid":"676000000000000000000123"},"projectId":"676000000000000000000116","assigneeId":"676000000000000000000101","title":"Diseñar ficha","state":"TODO","dueDate":{"$date":"2027-04-15T12:00:00Z"},"createdAt":{"$date":"2026-12-11T09:04:00Z"}}
+]

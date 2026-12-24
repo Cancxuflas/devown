@@ -1,0 +1,4 @@
+[
+  {"_id":{"$oid":"676000000000000000000106"},"ownerId":"676000000000000000000103","name":"Estudio Norte","description":"Equipo digital de comercio electrónico.","plan":"BUSINESS","status":"ACTIVE","createdAt":{"$date":"2026-09-10T09:00:00Z"},"updatedAt":{"$date":"2026-09-10T09:00:00Z"}},
+  {"_id":{"$oid":"67600000000000000000010d"},"ownerId":"676000000000000000000104","name":"Agencia Creativa","description":"Branding y campañas.","plan":"FREE","status":"ACTIVE","createdAt":{"$date":"2026-09-10T09:00:00Z"},"updatedAt":{"$date":"2026-09-10T09:00:00Z"}}
+]
