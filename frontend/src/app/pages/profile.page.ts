@@ -1,0 +1,152 @@
+import { Component, effect, inject, input, signal } from '@angular/core';
+import { Router } from '@angular/router';
+import { Api } from '../core/api';
+import { Conversation, HistoryItem, Page, Post, Profile, Relation, Review, Stats } from '../core/models';
+import { Session } from '../core/session';
+import { Ui } from '../core/ui';
+import { PostCard } from '../shared/post-card';
+import { KIT } from '../shared/ui-kit';
+
+@Component({
+  selector: 'app-profile',
+  imports: [...KIT, PostCard],
+  template: `
+    @if (profile(); as p) {
+      <h1>Perfil profesional</h1>
+      <section class="card cover">
+        <div class="band"></div>
+        <div class="row"><app-avatar [name]="p.displayName" /><div><h3>{{ p.displayName }}</h3><small>{{ p.headline }}@if (p.location) { · {{ p.location }} }</small></div></div>
+        @if (stats(); as s) {
+          <p class="stats">{{ s.followers }} seguidores · {{ s.following }} seguidos · {{ s.completedProjects }} proyectos@if (s.rating !== null) { · {{ s.rating | number: '1.0-1' }}/5 ({{ s.reviews }}) }</p>
+        }
+        @if (mine()) { <ion-button routerLink="/perfil">Editar perfil</ion-button> }
+        @else if (relation(); as r) {
+          <div class="row">
+            @if (r.blockedByMe) { <ion-button fill="outline" (click)="block(p, false)">Desbloquear</ion-button> }
+            @else {
+              <ion-button (click)="follow(p, r)">{{ r.following ? 'Dejar de seguir' : 'Seguir' }}</ion-button>
+              <ion-button fill="outline" (click)="message(p)">Mensaje</ion-button>
+              <ion-button fill="outline" (click)="contact(p, r)">{{ contactText[r.contact] }}</ion-button>
+              <button class="link" (click)="block(p, true)">Bloquear</button>
+              <button class="link" (click)="report(p)">Denunciar</button>
+            }
+          </div>
+        }
+      </section>
+      <h2>Sobre mí</h2>
+      <p class="pre">{{ p.bio || 'Sin descripción.' }}</p>
+      <div class="row">@for (s of p.skills; track s) { <span class="chip">{{ s }}</span> }</div>
+      @if (p.portfolio.length) {
+        <h2>Portfolio</h2>
+        @for (l of p.portfolio; track l.url) { <p><a [href]="l.url" target="_blank" rel="noopener noreferrer">{{ l.title }}</a></p> }
+      }
+      @if (p.cvAvailable) {
+        <section class="card row between cv"><div><h3>Currículum profesional</h3><small>PDF</small></div><ion-button fill="outline" (click)="cv(p)">Ver CV</ion-button></section>
+      }
+      <h2>Historial de colaboraciones</h2>
+      @for (h of history(); track $index) {
+        <section class="card row between"><div><h3>{{ h.projectName }}</h3><small>{{ h.title }} · Registrado en Devown · {{ h.finishedAt | date: 'MMM y' }}</small></div>@if (h.score !== null) { <strong>{{ h.score | number: '1.0-1' }}/5</strong> }</section>
+      } @empty { <p class="muted">Todavía no ha terminado proyectos en Devown.</p> }
+      @if (reviews().length) {
+        <h2>Valoraciones</h2>
+        @for (r of reviews(); track r.id) { <section class="card"><div class="row between"><app-person [person]="r.author" /><strong>{{ r.score }}/5</strong></div>@if (r.comment) { <p class="pre stats">{{ r.comment }}</p> }</section> }
+      }
+      @if (posts().length) { <h2>Publicaciones</h2> @for (x of posts(); track x.id) { <app-post [post]="x" (removed)="load(p.id)" /> } }
+    } @else if (error()) { <p class="empty">{{ error() }}</p> } @else { <p class="empty"><ion-spinner /></p> }`,
+  styles: `.cover { padding-top: 0; overflow: hidden; } .band { background: var(--ink); height: 44px; margin: 0 -16px 14px; } .stats { margin: 12px 0; } .cv { margin-top: 20px; }`,
+})
+export class ProfilePage {
+  private readonly api = inject(Api);
+  private readonly ui = inject(Ui);
+  private readonly router = inject(Router);
+  private readonly session = inject(Session);
+  readonly id = input.required<string>();
+  readonly profile = signal<Profile | null>(null);
+  readonly stats = signal<Stats | null>(null);
+  readonly relation = signal<Relation | null>(null);
+  readonly history = signal<HistoryItem[]>([]);
+  readonly reviews = signal<Review[]>([]);
+  readonly posts = signal<Post[]>([]);
+  readonly error = signal('');
+  readonly contactText = { NONE: 'Añadir contacto', SENT: 'Cancelar solicitud', RECEIVED: 'Aceptar contacto', ACCEPTED: 'Quitar contacto' };
+
+  constructor() {
+    effect(() => void this.load(this.id()));
+  }
+
+  mine(): boolean {
+    return this.id() === this.session.userId;
+  }
+
+  async load(id: string): Promise<void> {
+    this.error.set('');
+    this.profile.set(null);
+    try {
+      const [profile, stats, relation, history, reviews, posts] = await Promise.all([
+        this.api.get<Profile>(`/users/${id}`), this.api.get<Stats>(`/users/${id}/stats`), this.api.get<Relation>(`/network/users/${id}`),
+        this.api.get<Page<HistoryItem>>(`/users/${id}/history`), this.api.get<Page<Review>>(`/users/${id}/reviews`, { size: 10 }),
+        this.api.get<Page<Post>>('/posts', { author: id, size: 5 }),
+      ]);
+      if (id !== this.id()) return;
+      this.stats.set(stats);
+      this.relation.set(relation);
+      this.history.set(history.content);
+      this.reviews.set(reviews.content);
+      this.posts.set(posts.content);
+      this.profile.set(profile);
+    } catch (e) {
+      this.error.set(this.ui.message(e));
+    }
+  }
+
+  follow(p: Profile, r: Relation): void {
+    const path = `/network/follows/${p.id}`;
+    this.ui.run(async () => {
+      await (r.following ? this.api.delete(path) : this.api.post(path));
+      this.relation.set({ ...r, following: !r.following });
+      this.stats.set(await this.api.get<Stats>(`/users/${p.id}/stats`));
+    });
+  }
+
+  async contact(p: Profile, r: Relation): Promise<void> {
+    const path = `/network/contacts/${p.id}`;
+    if (r.contact === 'ACCEPTED' && !(await this.ui.confirm('Quitar contacto', 'Dejaréis de ver lo que compartís solo con contactos.', 'Quitar'))) return;
+    this.ui.run(async () => {
+      if (r.contact === 'NONE') this.relation.set(await this.api.post<Relation>(path));
+      else if (r.contact === 'RECEIVED') {
+        await this.api.post(`${path}/accept`);
+        this.load(p.id);
+      } else {
+        await this.api.delete(path);
+        this.load(p.id);
+      }
+    });
+  }
+
+  async block(p: Profile, blocked: boolean): Promise<void> {
+    if (blocked && !(await this.ui.confirm('Bloquear', 'No podréis veros ni escribiros, y dejaréis de ser contactos.', 'Bloquear'))) return;
+    const path = `/network/blocks/${p.id}`;
+    this.ui.run(async () => {
+      await (blocked ? this.api.post(path) : this.api.delete(path));
+      this.router.navigateByUrl(blocked ? '/red' : `/perfil/${p.id}`);
+    }, blocked ? 'Usuario bloqueado' : 'Usuario desbloqueado');
+  }
+
+  async message(p: Profile): Promise<void> {
+    const content = await this.ui.prompt(`Mensaje para ${p.displayName}`, 'Escribe tu mensaje');
+    if (!content) return;
+    this.ui.run(async () => {
+      const c = await this.api.post<Conversation>('/conversations', { userId: p.id, content });
+      this.router.navigate(['/mensajes', c.id]);
+    });
+  }
+
+  async report(p: Profile): Promise<void> {
+    const reason = await this.ui.prompt('Denunciar usuario', '¿Qué ocurre?', 'Denunciar');
+    if (reason) this.ui.run(() => this.api.post('/reports', { targetType: 'USER', targetId: p.id, reason }), 'Gracias, lo revisaremos');
+  }
+
+  cv(p: Profile): void {
+    this.ui.run(() => this.api.download(`/users/${p.id}/cv`, `CV ${p.displayName}.pdf`));
+  }
+}

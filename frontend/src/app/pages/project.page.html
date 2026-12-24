@@ -1,0 +1,197 @@
+@if (project(); as p) {
+  <div class="head">
+    <h1>Proyecto compartido</h1>
+    @if (p.myStatus === 'ACTIVE') {
+      <div class="row">
+        <ion-button fill="outline" (click)="openChat()">Chat</ion-button>
+        @if (open() && lead()) { <ion-button fill="outline" (click)="finish()">Finalizar</ion-button> }
+      </div>
+    }
+  </div>
+  <section class="card">
+    <h3>{{ p.name }}</h3>
+    <small>@if (p.members.length) { {{ active().length }} {{ active().length === 1 ? 'miembro' : 'miembros' }} · }{{ p.status | label }}@if (p.dueDate) { · Entrega {{ p.dueDate | date: 'dd/MM/y' }} }</small>
+    @if (p.myStatus === 'ACTIVE') {
+      <div class="bar" role="progressbar" [attr.aria-valuenow]="progress()" aria-valuemin="0" aria-valuemax="100" aria-label="Progreso"><i [style.width.%]="progress()"></i></div>
+      <small>{{ progress() }}% de tareas completadas</small>
+    }
+    @if (p.description) { <p class="pre description">{{ p.description }}</p> }
+  </section>
+
+  @if (p.myStatus === 'PENDING') {
+    <h2>Revisa las condiciones</h2>
+    <p>Para entrar en el proyecto tienes que aceptar el acuerdo. El pago se hace fuera de Devown.</p>
+    @for (a of agreements(); track a.id) {
+      @if (a.canRespond) {
+        <section class="card">
+          <h3>{{ a.amountCents | euros }}</h3>
+          <p class="pre">{{ a.terms || 'Sin condiciones adicionales.' }}</p>
+          <small>Propuesto por {{ a.proposedBy.displayName }}</small>
+          <div class="row actions"><ion-button (click)="respond(a, true)">Aceptar</ion-button><ion-button fill="outline" (click)="respond(a, false)">Rechazar</ion-button></div>
+        </section>
+      }
+    }
+  } @else {
+    <ion-segment [scrollable]="true" [value]="tab()" (ionChange)="select($event.detail.value)">
+      <ion-segment-button value="board"><ion-label>Tareas</ion-label></ion-segment-button>
+      <ion-segment-button value="team"><ion-label>Equipo</ion-label></ion-segment-button>
+      <ion-segment-button value="deliverables"><ion-label>Entregables</ion-label></ion-segment-button>
+      <ion-segment-button value="agreements"><ion-label>Acuerdos</ion-label></ion-segment-button>
+      <ion-segment-button value="activity"><ion-label>Actividad</ion-label></ion-segment-button>
+      @if (p.status === 'FINISHED') { <ion-segment-button value="reviews"><ion-label>Valorar</ion-label></ion-segment-button> }
+    </ion-segment>
+
+    @switch (tab()) {
+      @case ('board') {
+        <div class="row between sub"><h2>Tablero de tareas</h2>@if (open() && can('TASKS_MANAGE')) { <ion-button (click)="editTask({})">Nueva tarea</ion-button> }</div>
+        @if (editingTask(); as editing) {
+          <form class="card form" (ngSubmit)="saveTask()">
+            <ion-input class="wide" label="Título" labelPlacement="stacked" fill="outline" name="title" maxlength="160" [(ngModel)]="task.title" />
+            <ion-select label="Asignada a" labelPlacement="stacked" fill="outline" interface="popover" name="assignee" [(ngModel)]="task.assigneeId">
+              <ion-select-option value="">Sin asignar</ion-select-option>
+              @for (m of active(); track m.person.id) { <ion-select-option [value]="m.person.id">{{ m.person.displayName }}</ion-select-option> }
+            </ion-select>
+            <ion-input label="Entrega" labelPlacement="stacked" fill="outline" type="date" name="due" [(ngModel)]="task.dueDate" />
+            <ion-textarea class="wide" label="Descripción" labelPlacement="stacked" fill="outline" name="description" maxlength="2000" [(ngModel)]="task.description" />
+            <div class="wide row">
+              <ion-button type="submit">Guardar</ion-button><ion-button fill="outline" (click)="editingTask.set(null)">Cancelar</ion-button>
+              @if (editing.id) { <button type="button" class="link" (click)="deleteTask()">Eliminar</button> }
+            </div>
+          </form>
+        }
+        <div class="board">
+          @for (c of columns; track c.state) {
+            <section class="column" (dragover)="$event.preventDefault()" (drop)="drop($event, c.state)">
+              <h3>{{ c.name }}</h3>
+              @for (t of inColumn(c.state); track t.id) {
+                <article class="task" [draggable]="t.canMove" (dragstart)="$event.dataTransfer?.setData('text/plain', t.id)">
+                  <strong>{{ t.title }}</strong>
+                  <small>{{ t.assignee?.displayName ?? 'Sin asignar' }}@if (t.dueDate) { · Entrega {{ t.dueDate | date: 'dd/MM' }} }</small>
+                  @if (t.description) { <p class="pre">{{ t.description }}</p> }
+                  <div class="row">
+                    @if (t.canMove) {
+                      @if (step(t, -1); as s) { <button class="chip" [attr.aria-label]="'Devolver ' + t.title" (click)="move(t, s)">←</button> }
+                      @if (step(t, 1); as s) { <button class="chip" [attr.aria-label]="'Avanzar ' + t.title" (click)="move(t, s)">→</button> }
+                    }
+                    @if (open() && can('TASKS_MANAGE')) { <button class="link" (click)="editTask(t)">Editar</button> }
+                  </div>
+                </article>
+              }
+            </section>
+          }
+        </div>
+      }
+      @case ('team') {
+        @if (open() && can('TEAM_MANAGE')) {
+          <div class="row sub"><ion-button (click)="addingMember.set(!addingMember())">Añadir colaborador</ion-button></div>
+          @if (addingMember()) {
+            <section class="card">
+              @if (newMember(); as n) {
+                <form class="form" (ngSubmit)="addMember()">
+                  <h3 class="wide">{{ n.displayName }}</h3>
+                  <ion-input label="Función" labelPlacement="stacked" fill="outline" name="title" maxlength="80" [(ngModel)]="member.title" />
+                  <ion-input label="Remuneración (€)" labelPlacement="stacked" fill="outline" type="number" min="0" step="0.01" name="amount" [(ngModel)]="member.amount" />
+                  <ion-textarea class="wide" label="Condiciones" labelPlacement="stacked" fill="outline" name="terms" maxlength="2000" [(ngModel)]="member.terms" />
+                  <div class="wide row"><ion-button type="submit">Enviar condiciones</ion-button><ion-button fill="outline" (click)="newMember.set(null)">Volver</ion-button></div>
+                </form>
+              } @else {
+                <form class="row" (ngSubmit)="search()"><ion-input class="grow" fill="outline" name="q" aria-label="Buscar profesional" placeholder="Nombre o especialidad" [(ngModel)]="member.q" /><ion-button type="submit" fill="outline">Buscar</ion-button></form>
+                @for (f of found(); track f.id) { <div class="row between found"><app-person [person]="f" /><ion-button fill="outline" (click)="newMember.set(f)">Elegir</ion-button></div> }
+              }
+            </section>
+          }
+        }
+        @for (m of p.members; track m.person.id) {
+          <section class="card">
+            <div class="row between"><app-person [person]="m.person" [detail]="m.title" /><ion-badge [class.good]="m.status === 'ACTIVE'">{{ m.status === 'PENDING' ? 'Condiciones pendientes' : (m.role | label) }}</ion-badge></div>
+            @if (m.role !== 'LEAD') {
+              <div class="row perms">
+                @for (x of permissions; track x) {
+                  <ion-checkbox labelPlacement="end" [checked]="m.permissions.includes(x)" [disabled]="!open() || !can('TEAM_MANAGE') || !can(x) || m.person.id === session.userId" (ionChange)="togglePermission(m, x)">{{ x | label }}</ion-checkbox>
+                }
+              </div>
+              @if (open() && (can('TEAM_MANAGE') || m.person.id === session.userId)) { <button class="link" (click)="removeMember(m)">{{ m.person.id === session.userId ? 'Salir del proyecto' : 'Quitar del equipo' }}</button> }
+            }
+          </section>
+        }
+      }
+      @case ('deliverables') {
+        @if (open()) {
+          <div class="row sub"><ion-button (click)="submitting.set(!submitting())">Nueva entrega</ion-button></div>
+          @if (submitting()) {
+            <form class="card form" (ngSubmit)="submit()">
+              <ion-input label="Título" labelPlacement="stacked" fill="outline" name="title" maxlength="160" [(ngModel)]="deliverable.title" />
+              <ion-select label="Tarea" labelPlacement="stacked" fill="outline" interface="popover" name="task" [(ngModel)]="deliverable.taskId">
+                <ion-select-option value="">Ninguna</ion-select-option>
+                @for (t of tasks(); track t.id) { <ion-select-option [value]="t.id">{{ t.title }}</ion-select-option> }
+              </ion-select>
+              <ion-textarea class="wide" label="Notas" labelPlacement="stacked" fill="outline" name="note" maxlength="2000" [(ngModel)]="deliverable.note" />
+              <label class="wide">Archivo (máx. 10 MB) <input class="file" type="file" (change)="pick($event)" /></label>
+              <div class="wide"><ion-button type="submit">Entregar</ion-button></div>
+            </form>
+          }
+        }
+        @for (d of deliverables(); track d.id) {
+          <section class="card">
+            <div class="row between"><h3>{{ d.title }}</h3><ion-badge [class.good]="d.state === 'APPROVED'">{{ d.state | label }}</ion-badge></div>
+            <small>{{ d.author.displayName }} · {{ d.createdAt | date: 'd MMM, HH:mm' }}@if (d.taskId) { · {{ taskTitle(d.taskId) }} }</small>
+            @if (d.note) { <p class="pre">{{ d.note }}</p> }
+            @if (d.reviewComment) { <p class="pre"><strong>Revisión:</strong> {{ d.reviewComment }}</p> }
+            <div class="row">
+              @if (d.fileName) { <ion-button fill="outline" (click)="download(d)">{{ d.fileName }}</ion-button> }
+              @if (open() && d.state === 'SUBMITTED' && can('DELIVERABLES_REVIEW') && (lead() || d.author.id !== session.userId)) {
+                <ion-button (click)="reviewDeliverable(d, true)">Aprobar</ion-button><ion-button fill="outline" (click)="reviewDeliverable(d, false)">Pedir cambios</ion-button>
+              }
+            </div>
+          </section>
+        } @empty { <p class="empty">Todavía no hay entregas.</p> }
+      }
+      @case ('agreements') {
+        <p class="muted">Cada persona ve solo su acuerdo, salvo quien los gestiona. Devown registra el importe, pero no realiza pagos.</p>
+        @if (open()) {
+          @for (m of active(); track m.person.id) {
+            @if (m.role !== 'LEAD' && (can('AGREEMENTS_MANAGE') || m.person.id === session.userId)) {
+              @if (proposing() === m.person.id) {
+                <form class="card form" (ngSubmit)="propose(m.person.id)">
+                  <h3 class="wide">Nuevas condiciones para {{ m.person.displayName }}</h3>
+                  <ion-input label="Remuneración (€)" labelPlacement="stacked" fill="outline" type="number" min="0" step="0.01" name="amount" [(ngModel)]="proposal.amount" />
+                  <ion-textarea class="wide" label="Condiciones" labelPlacement="stacked" fill="outline" name="terms" maxlength="2000" [(ngModel)]="proposal.terms" />
+                  <div class="wide row"><ion-button type="submit">Proponer</ion-button><ion-button fill="outline" (click)="proposing.set(null)">Cancelar</ion-button></div>
+                </form>
+              } @else { <button class="link propose" (click)="proposing.set(m.person.id)">Proponer cambios: {{ m.person.displayName }}</button> }
+            }
+          }
+        }
+        @for (a of agreements(); track a.id) {
+          <section class="card">
+            <div class="row between"><h3>{{ a.person.displayName }} · {{ a.amountCents | euros }}</h3><ion-badge [class.good]="a.status === 'ACCEPTED'">{{ agreementStatus[a.status] }}</ion-badge></div>
+            <small>Versión {{ a.version }} · {{ a.createdAt | date: 'd MMM y' }} · Propuesto por {{ a.proposedBy.displayName }}</small>
+            @if (a.terms) { <p class="pre">{{ a.terms }}</p> }
+            @if (a.canRespond && open()) { <div class="row actions"><ion-button (click)="respond(a, true)">Aceptar</ion-button><ion-button fill="outline" (click)="respond(a, false)">Rechazar</ion-button></div> }
+          </section>
+        } @empty { <p class="empty">No hay acuerdos registrados.</p> }
+      }
+      @case ('activity') {
+        <section class="card">
+          @for (x of activity(); track x.id) { <p><strong>{{ x.actor.displayName }}</strong> · {{ x.detail }} <small>{{ x.createdAt | date: 'd MMM, HH:mm' }}</small></p> }
+          @empty { <p class="empty">Sin actividad.</p> }
+        </section>
+      }
+      @case ('reviews') {
+        @for (m of toReview(); track m.person.id) {
+          <form class="card form" (ngSubmit)="review(m.person.id)">
+            <app-person class="wide" [person]="m.person" [detail]="m.title" />
+            <ion-select label="Puntuación" labelPlacement="stacked" fill="outline" interface="popover" [name]="'score' + m.person.id" [(ngModel)]="score(m.person.id).score">
+              @for (n of [5, 4, 3, 2, 1]; track n) { <ion-select-option [value]="n">{{ n }}/5</ion-select-option> }
+            </ion-select>
+            <ion-textarea class="wide" label="Comentario" labelPlacement="stacked" fill="outline" [name]="'comment' + m.person.id" maxlength="1000" [(ngModel)]="score(m.person.id).comment" />
+            <div class="wide"><ion-button type="submit">Valorar</ion-button></div>
+          </form>
+        }
+        @for (r of reviews(); track r.id) {
+          <section class="card"><div class="row between"><span>{{ r.author.displayName }} → {{ r.recipient.displayName }}</span><strong>{{ r.score }}/5</strong></div>@if (r.comment) { <p class="pre">{{ r.comment }}</p> }</section>
+        }
+      }
+    }
+  }
+} @else if (error()) { <p class="empty">{{ error() }}</p> } @else { <p class="empty"><ion-spinner /></p> }

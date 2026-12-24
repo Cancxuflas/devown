@@ -1,0 +1,43 @@
+// Top-level build file where you can add configuration options common to all sub-projects/modules.
+
+buildscript {
+    
+    repositories {
+        google()
+        mavenCentral()
+    }
+    dependencies {
+        classpath 'com.android.tools.build:gradle:9.4.1'
+        classpath 'com.google.gms:google-services:4.5.0'
+
+        // NOTE: Do not place your application dependencies here; they belong
+        // in the individual module build.gradle files
+    }
+}
+
+apply from: "variables.gradle"
+
+allprojects {
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+
+// Los plugins de Capacitor piden exactamente un JDK 21. Se compila con el JDK que ejecuta Gradle
+// (el de Android Studio sirve) y se sigue generando código para Java 21.
+subprojects {
+    afterEvaluate { project ->
+        def kotlin = project.extensions.findByName('kotlin')
+        if (kotlin != null) {
+            kotlin.jvmToolchain(JavaVersion.current().majorVersion.toInteger())
+            project.tasks.matching { it.name ==~ /compile.*Kotlin/ }.configureEach {
+                compilerOptions.jvmTarget.set(compilerOptions.jvmTarget.get().class.fromTarget('21'))
+            }
+        }
+    }
+}
+
+task clean(type: Delete) {
+    delete rootProject.buildDir
+}

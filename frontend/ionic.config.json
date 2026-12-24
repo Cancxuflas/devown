@@ -1,0 +1,5 @@
+{
+  "name": "devown",
+  "integrations": { "capacitor": {} },
+  "type": "angular-standalone"
+}

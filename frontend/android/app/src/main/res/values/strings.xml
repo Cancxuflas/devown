@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Devown</string>
+    <string name="title_activity_main">Devown</string>
+    <string name="package_name">com.devown.app</string>
+    <string name="custom_url_scheme">com.devown.app</string>
+</resources>
