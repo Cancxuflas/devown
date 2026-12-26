@@ -67,7 +67,7 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(MaxUploadSizeExceededException.class)
     public ResponseEntity<ApiError> handleUpload(MaxUploadSizeExceededException ex, HttpServletRequest req) {
-        return build(HttpStatus.BAD_REQUEST, "FILE_TOO_LARGE", "El archivo supera el límite de 10 MB", req, null);
+        return build(HttpStatus.BAD_REQUEST, "FILE_TOO_LARGE", "El archivo supera el límite de 4 MB", req, null);
     }
 
     @ExceptionHandler(AccessDeniedException.class)

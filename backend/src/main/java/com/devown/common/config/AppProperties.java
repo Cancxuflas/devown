@@ -8,7 +8,7 @@ import java.util.List;
  * Propiedades propias de la aplicación (prefijo "app" en application.properties).
  */
 @ConfigurationProperties(prefix = "app")
-public record AppProperties(Jwt jwt, Auth auth, Cors cors, Files files, Mail mail, Google google) {
+public record AppProperties(Jwt jwt, Auth auth, Cors cors, Mail mail, Google google) {
 
     public AppProperties {
         if (mail == null) {
@@ -31,9 +31,6 @@ public record AppProperties(Jwt jwt, Auth auth, Cors cors, Files files, Mail mai
                 allowedOrigins = List.of();
             }
         }
-    }
-
-    public record Files(String storagePath) {
     }
 
     /** Sin remitente no se envían correos. */

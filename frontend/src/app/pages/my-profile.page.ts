@@ -1,6 +1,6 @@
 import { Component, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { Api } from '../core/api';
+import { Api, checkUpload } from '../core/api';
 import { Me } from '../core/models';
 import { squarePhoto } from '../core/photos';
 import { skillValue } from '../core/skills';
@@ -40,7 +40,7 @@ import { KIT } from '../shared/ui-kit';
     </form>
     <section class="card">
       <h3>Currículum profesional</h3>
-      <p class="muted">PDF de hasta 5 MB. {{ session.user()?.hasCv ? 'Ya tienes uno subido.' : 'Todavía no has subido ninguno.' }}</p>
+      <p class="muted">PDF de hasta 4 MB. {{ session.user()?.hasCv ? 'Ya tienes uno subido.' : 'Todavía no has subido ninguno.' }}</p>
       <input class="file" type="file" accept="application/pdf" aria-label="Currículum en PDF" (change)="upload($event)" />
       @if (session.user()?.hasCv) {
         <div class="row cv"><ion-button fill="outline" (click)="download()">Descargar</ion-button><ion-button fill="outline" (click)="remove()">Eliminar</ion-button></div>
@@ -96,9 +96,12 @@ export class MyProfilePage {
     const field = event.target as HTMLInputElement;
     const file = field.files?.[0];
     if (!file) return;
-    const data = new FormData();
-    data.append('file', file);
-    this.ui.run(async () => this.session.updateUser(await this.api.put<Me>('/users/me/cv', data)), 'Currículum guardado').then(() => (field.value = ''));
+    this.ui.run(async () => {
+      checkUpload(file);
+      const data = new FormData();
+      data.append('file', file);
+      this.session.updateUser(await this.api.put<Me>('/users/me/cv', data));
+    }, 'Currículum guardado').then(() => (field.value = ''));
   }
 
   download(): void {

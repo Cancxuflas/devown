@@ -126,7 +126,7 @@
                 @for (t of tasks(); track t.id) { <ion-select-option [value]="t.id">{{ t.title }}</ion-select-option> }
               </ion-select>
               <ion-textarea class="wide" label="Notas" labelPlacement="stacked" fill="outline" name="note" maxlength="2000" [(ngModel)]="deliverable.note" />
-              <label class="wide">Archivo (máx. 10 MB) <input class="file" type="file" (change)="pick($event)" /></label>
+              <label class="wide">Archivo (máx. 4 MB) <input class="file" type="file" (change)="pick($event)" /></label>
               <div class="wide"><ion-button type="submit">Entregar</ion-button></div>
             </form>
           }

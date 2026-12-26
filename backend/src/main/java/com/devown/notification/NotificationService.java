@@ -2,6 +2,7 @@ package com.devown.notification;
 
 import com.devown.common.pagination.PageParams;
 import com.devown.common.pagination.PageResponse;
+import com.devown.common.realtime.RealtimeBroker;
 import com.devown.notification.dto.NotificationDto;
 import com.devown.notification.model.Notification;
 import com.devown.notification.model.NotificationType;
@@ -12,7 +13,6 @@ import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.data.mongodb.core.query.Update;
-import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -21,7 +21,7 @@ public class NotificationService {
 
     private final NotificationRepository notifications;
     private final MongoTemplate mongo;
-    private final SimpMessagingTemplate broker;
+    private final RealtimeBroker realtime;
 
     /** Guarda el aviso y lo envía en tiempo real si el usuario está conectado. */
     public void send(String userId, NotificationType type, String text, String link) {
@@ -31,7 +31,7 @@ public class NotificationService {
         n.setText(text);
         n.setLink(link);
         NotificationDto dto = NotificationDto.of(notifications.save(n));
-        broker.convertAndSendToUser(userId, "/queue/notifications", dto);
+        realtime.send(userId, "/queue/notifications", dto);
     }
 
     public PageResponse<NotificationDto> list(String userId, PageParams params) {

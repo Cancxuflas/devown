@@ -7,6 +7,13 @@ import { environment } from '../../environments/environment';
 export const SERVER = environment.apiUrl;
 export const API = `${SERVER}/api/v1`;
 
+const MAX_UPLOAD = 4 * 1024 * 1024;
+
+/** Se comprueba antes de enviar: Vercel corta las peticiones de más de 4,5 MB sin llegar a la API. */
+export function checkUpload(file: File): void {
+  if (file.size > MAX_UPLOAD) throw new Error('El archivo supera el límite de 4 MB');
+}
+
 type Query = Record<string, string | number | boolean | null | undefined>;
 
 /** Cliente de la API. Los parámetros vacíos no se envían. */

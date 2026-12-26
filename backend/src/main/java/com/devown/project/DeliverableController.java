@@ -40,7 +40,7 @@ public class DeliverableController {
 
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
-    @Operation(summary = "Entregar trabajo, con archivo opcional (máx. 10 MB)")
+    @Operation(summary = "Entregar trabajo, con archivo opcional (máx. 4 MB)")
     public DeliverableDto submit(@PathVariable String projectId, @RequestParam String title,
                                  @RequestParam(required = false) String note,
                                  @RequestParam(required = false) String taskId,

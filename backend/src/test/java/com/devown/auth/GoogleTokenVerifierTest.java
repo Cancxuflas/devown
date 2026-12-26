@@ -23,7 +23,7 @@ class GoogleTokenVerifierTest {
     private final RestClient.Builder http = RestClient.builder();
     private final MockRestServiceServer google = MockRestServiceServer.bindTo(http).build();
     private final GoogleTokenVerifier verifier = new GoogleTokenVerifier(
-            new AppProperties(null, null, null, null, null, new AppProperties.Google("mi-app")), http);
+            new AppProperties(null, null, null, null, new AppProperties.Google("mi-app")), http);
 
     @Test
     void aceptaUnTokenDeEstaAplicacion() {

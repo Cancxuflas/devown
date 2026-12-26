@@ -1,6 +1,6 @@
 import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { Api } from '../core/api';
+import { Api, checkUpload } from '../core/api';
 import {
   Activity, Agreement, Conversation, Deliverable, Page, Person, Profile, Project, ProjectMember, ProjectPermission, Review, Task, TaskState,
 } from '../core/models';
@@ -201,6 +201,7 @@ export class ProjectPage {
     if (this.deliverable.taskId) data.append('taskId', this.deliverable.taskId);
     if (this.deliverable.file) data.append('file', this.deliverable.file);
     this.ui.run(async () => {
+      if (this.deliverable.file) checkUpload(this.deliverable.file);
       const d = await this.api.post<Deliverable>(`/projects/${this.id()}/deliverables`, data);
       this.deliverables.update((l) => [d, ...l]);
       this.submitting.set(false);

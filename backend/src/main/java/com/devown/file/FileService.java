@@ -1,12 +1,15 @@
 package com.devown.file;
 
-import com.devown.common.config.AppProperties;
 import com.devown.common.exception.ApiException;
 import com.devown.file.model.FileKind;
 import com.devown.file.model.StoredFile;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.core.io.FileSystemResource;
 import org.springframework.core.io.Resource;
+import org.springframework.data.mongodb.core.query.Criteria;
+import org.springframework.data.mongodb.core.query.Query;
+import org.springframework.data.mongodb.gridfs.GridFsOperations;
+import org.springframework.data.mongodb.gridfs.GridFsResource;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -17,9 +20,7 @@ import org.springframework.web.multipart.MultipartFile;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
-import java.nio.file.Files;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Path;
 import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
@@ -31,26 +32,23 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
- * Almacenamiento privado. Este servicio no decide quién puede leer un archivo: lo comprueba antes
+ * Almacenamiento privado, dentro de MongoDB (GridFS): así todas las instancias de la API ven los mismos archivos y
+ * no se pierden al volver a desplegar. Este servicio no decide quién puede leer un archivo: lo comprueba antes
  * el módulo al que pertenece (perfil para los CV y las fotos, proyecto para los entregables).
  */
 @Slf4j
 @Service
+@RequiredArgsConstructor
 public class FileService {
 
-    static final long MAX_CV_BYTES = 5L * 1024 * 1024;
+    static final long MAX_CV_BYTES = 4L * 1024 * 1024;
     static final long MAX_AVATAR_BYTES = 2L * 1024 * 1024;
-    static final long MAX_DELIVERABLE_BYTES = 10L * 1024 * 1024;
+    static final long MAX_DELIVERABLE_BYTES = 4L * 1024 * 1024;
     private static final Set<String> DELIVERABLE_EXTENSIONS = Set.of(
             "pdf", "zip", "png", "jpg", "jpeg", "webp", "txt", "md", "csv", "docx", "xlsx", "pptx", "fig");
 
     private final StoredFileRepository files;
-    private final Path root;
-
-    public FileService(StoredFileRepository files, AppProperties props) {
-        this.files = files;
-        this.root = Path.of(props.files().storagePath()).toAbsolutePath().normalize();
-    }
+    private final GridFsOperations storage;
 
     public StoredFile storeCv(String ownerId, MultipartFile file) {
         checkSize(file, MAX_CV_BYTES);
@@ -86,8 +84,8 @@ public class FileService {
     /** Respuesta de descarga. Quien la llama debe haber comprobado antes los permisos. */
     public ResponseEntity<Resource> download(String fileId) {
         StoredFile file = files.findById(fileId).orElseThrow(FileService::notFound);
-        Path path = root.resolve(file.getStorageKey());
-        if (!Files.isRegularFile(path)) {
+        GridFsResource content = storage.getResource(file.getStorageKey());
+        if (!content.exists()) {
             throw notFound();
         }
         return ResponseEntity.ok()
@@ -96,7 +94,7 @@ public class FileService {
                 .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment()
                         .filename(file.getName(), StandardCharsets.UTF_8).build().toString())
                 .header(HttpHeaders.CACHE_CONTROL, "private, no-store")
-                .body(new FileSystemResource(path));
+                .body(content);
     }
 
     public Map<String, StoredFile> byIds(Collection<String> ids) {
@@ -108,8 +106,8 @@ public class FileService {
         files.findById(fileId).ifPresent(f -> {
             files.delete(f);
             try {
-                Files.deleteIfExists(root.resolve(f.getStorageKey()));
-            } catch (IOException e) {
+                storage.delete(Query.query(Criteria.where("filename").is(f.getStorageKey())));
+            } catch (RuntimeException e) {
                 log.warn("No se pudo borrar el archivo {}", f.getStorageKey(), e);
             }
         });
@@ -117,9 +115,8 @@ public class FileService {
 
     private StoredFile store(String ownerId, String projectId, FileKind kind, MultipartFile file, String contentType) {
         String key = UUID.randomUUID().toString();
-        try {
-            Files.createDirectories(root);
-            file.transferTo(root.resolve(key));
+        try (InputStream in = file.getInputStream()) {
+            storage.store(in, key, contentType);
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }

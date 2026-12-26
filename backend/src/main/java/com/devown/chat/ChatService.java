@@ -10,6 +10,7 @@ import com.devown.chat.model.Message;
 import com.devown.common.exception.ApiException;
 import com.devown.common.pagination.PageParams;
 import com.devown.common.pagination.PageResponse;
+import com.devown.common.realtime.RealtimeBroker;
 import com.devown.notification.NotificationService;
 import com.devown.notification.model.NotificationType;
 import com.devown.post.model.ModerationStatus;
@@ -29,7 +30,6 @@ import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.data.mongodb.core.query.Update;
-import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
@@ -50,7 +50,7 @@ public class ChatService {
     private final UserService users;
     private final UserDirectory directory;
     private final NotificationService notifications;
-    private final SimpMessagingTemplate broker;
+    private final RealtimeBroker realtime;
     private final MongoTemplate mongo;
 
     /**
@@ -109,7 +109,7 @@ public class ChatService {
                 .set("readAt." + me, m.getCreatedAt()), Conversation.class);
         MessageDto dto = new MessageDto(m.getId(), conversationId, directory.one(me), content, m.getCreatedAt());
         // También al remitente: puede tener la conversación abierta en otro dispositivo.
-        c.getParticipantIds().forEach(p -> broker.convertAndSendToUser(p, "/queue/messages", dto));
+        c.getParticipantIds().forEach(p -> realtime.send(p, "/queue/messages", dto));
         return dto;
     }
 

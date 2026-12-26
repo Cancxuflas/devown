@@ -1,0 +1,28 @@
+# Imagen de la API para Vercel (servicio "backend" de vercel.json)
+FROM eclipse-temurin:21-jdk AS build
+WORKDIR /src
+COPY .mvn .mvn
+COPY mvnw pom.xml ./
+RUN sh ./mvnw -q -B dependency:go-offline
+COPY src src
+RUN sh ./mvnw -q -B -DskipTests package \
+    && cp target/backend-*.jar app.jar \
+    && java -Djarmode=tools -jar app.jar extract --destination /app
+
+FROM eclipse-temurin:21-jre
+WORKDIR /app
+COPY --from=build /app ./
+# Archivo de clases precargadas (CDS): acorta el arranque cuando la API lleva un rato sin uso.
+# El arranque de prueba no se conecta a MongoDB y sus valores no se quedan en la imagen.
+RUN MONGODB_URI=mongodb://localhost:27017/devown JWT_SECRET=solo-para-construir-la-imagen-0123456789 \
+    java -XX:ArchiveClassesAtExit=app.jsa -Dspring.context.exit=onRefresh \
+    -Dspring.data.mongodb.auto-index-creation=false -jar app.jar
+ENV PORT=80 \
+    LOG_RESET_TOKEN=false \
+    SEED_DATA=false \
+    REALTIME_CLUSTER=true \
+    SPRING_MONGODB_DATABASE=devown \
+    SPRING_DATA_MONGODB_DATABASE=devown \
+    SERVER_FORWARD_HEADERS_STRATEGY=framework
+EXPOSE 80
+CMD ["sh", "-c", "exec java -XX:SharedArchiveFile=app.jsa -XX:TieredStopAtLevel=1 -XX:+UseSerialGC -XX:MaxRAMPercentage=70 -Dserver.port=$PORT -jar app.jar"]

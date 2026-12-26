@@ -28,7 +28,7 @@ public class CvController {
     private final FileService files;
 
     @PutMapping(value = "/me/cv", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    @Operation(summary = "Subir o sustituir mi currículum (PDF, máx. 5 MB)")
+    @Operation(summary = "Subir o sustituir mi currículum (PDF, máx. 4 MB)")
     public MeResponse upload(@RequestPart("file") MultipartFile file) {
         String userId = CurrentUser.id();
         return users.replaceCv(userId, files.storeCv(userId, file).getId());

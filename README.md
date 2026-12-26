@@ -13,6 +13,7 @@ espacio compartido y, al terminar, conserva las valoraciones y los contactos par
 | `frontend/` | Web y Android: Angular 22, Ionic 9, Capacitor 9 |
 | `database/seed/` | Datos de ejemplo en JSON, un archivo por colección |
 | `docker-compose.yml` | MongoDB 7 para desarrollo |
+| `vercel.json`, `backend/Dockerfile.vercel` | Despliegue en Vercel |
 
 ## Requisitos
 
@@ -89,6 +90,25 @@ La dirección `10.0.2.2` no funciona en Android 17 sin un permiso adicional de r
 La app permite HTTP sin cifrar para poder usar la API local. Antes de publicarla hay que servir la API por HTTPS,
 cambiar `apiUrl` en `src/environments/environment.ts` y quitar `server` de `capacitor.config.ts`.
 
+## Despliegue en Vercel
+
+`vercel.json` define un solo proyecto con dos servicios en el mismo dominio: la web (estática) y la API, que se ejecuta
+en un contenedor a partir de `backend/Dockerfile.vercel`. `/api` y `/ws` van a la API; el resto, a la web.
+
+Variables de entorno del proyecto en Vercel:
+
+| Variable | Valor |
+|---|---|
+| `MONGODB_URI` | Conexión a un MongoDB Atlas. La API usa siempre la base de datos `devown` |
+| `JWT_SECRET` | Texto aleatorio de al menos 32 caracteres, distinto del de desarrollo |
+| `WEB_URL` | Dirección pública de la web, para los enlaces de los correos |
+| `MAIL_USERNAME`, `MAIL_PASSWORD` | Opcionales. Sin ellas nadie puede recuperar su contraseña |
+| `GOOGLE_CLIENT_ID` | Opcional. Hay que añadir el dominio a los orígenes de JavaScript del cliente OAuth |
+
+- La API se detiene cuando no se usa, y la primera petición tarda más mientras arranca.
+- El WebSocket se corta cada pocos minutos, por la duración máxima de Vercel; la web se reconecta y recupera lo pendiente.
+- `REALTIME_CLUSTER=true` (ya en la imagen) reparte el chat entre instancias con un change stream de MongoDB.
+
 ## Pruebas
 
 ```bash
@@ -148,8 +168,8 @@ Los planes se activan sin cobro. Devown registra los importes acordados, pero no
 - Contraseñas con BCrypt; token de acceso de 15 minutos y token de renovación rotatorio, guardado como hash.
 - Los permisos se comprueban en la API y en el WebSocket; la interfaz solo oculta lo que no se puede hacer.
 - Una cuenta suspendida pierde el acceso en la siguiente petición.
-- Los archivos se guardan fuera de la carpeta pública y se descargan con autorización. Currículum: PDF de hasta
-  5 MB; entregas: hasta 10 MB; foto de perfil: JPG, PNG o WebP de hasta 2 MB, visible para quien ve el perfil.
+- Los archivos se guardan en MongoDB (GridFS) y se descargan con autorización. Currículum: PDF de hasta
+  4 MB; entregas: hasta 4 MB; foto de perfil: JPG, PNG o WebP de hasta 2 MB, visible para quien ve el perfil.
 - `.env` no se sube a Git. En producción usa `LOG_RESET_TOKEN=false`: en desarrollo el código para recuperar la
   contraseña se escribe también en la consola.
 - Al entrar con Google en una cuenta cuyo correo no estaba verificado, se anulan su contraseña y sus sesiones: así nadie

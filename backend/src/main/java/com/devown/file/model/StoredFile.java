@@ -10,7 +10,7 @@ import org.springframework.data.mongodb.core.mapping.Document;
 
 import java.time.Instant;
 
-/** Metadatos de un archivo privado. El contenido se guarda en disco, fuera de cualquier carpeta pública. */
+/** Metadatos de un archivo privado. El contenido se guarda en GridFS, sin ninguna dirección pública. */
 @Document("files")
 @Getter
 @Setter
@@ -31,7 +31,7 @@ public class StoredFile {
     private String contentType;
     private long size;
 
-    /** Nombre aleatorio en disco: nunca se usa el nombre que envía el usuario. */
+    /** Nombre aleatorio en GridFS: nunca se usa el nombre que envía el usuario. */
     private String storageKey;
 
     @CreatedDate
