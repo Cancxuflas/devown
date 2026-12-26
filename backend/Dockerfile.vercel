@@ -12,6 +12,8 @@ RUN sh ./mvnw -q -B -DskipTests package \
 FROM eclipse-temurin:21-jre
 WORKDIR /app
 COPY --from=build /app ./
+# Java descarta el archivo CDS si cambia la fecha de los .jar, y al guardar la imagen se pierden las fracciones de segundo
+RUN find . -exec touch -d 2026-01-01T00:00:00Z {} +
 # Archivo de clases precargadas (CDS): acorta el arranque cuando la API lleva un rato sin uso.
 # El arranque de prueba no se conecta a MongoDB y sus valores no se quedan en la imagen.
 RUN MONGODB_URI=mongodb://localhost:27017/devown JWT_SECRET=solo-para-construir-la-imagen-0123456789 \
