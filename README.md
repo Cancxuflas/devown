@@ -103,6 +103,7 @@ Variables de entorno del proyecto en Vercel:
 | `JWT_SECRET` | Texto aleatorio de al menos 32 caracteres, distinto del de desarrollo |
 | `WEB_URL` | Dirección pública de la web, para los enlaces de los correos |
 | `MAIL_USERNAME`, `MAIL_PASSWORD` | Opcionales. Sin ellas nadie puede recuperar su contraseña |
+| `DEMO_DATA` | Opcional. `on` carga perfiles, organizaciones y publicaciones de muestra, marcados con «(demo)» y sin acceso; `remove` los quita |
 | `GOOGLE_CLIENT_ID` | Opcional. Hay que añadir el dominio a los orígenes de JavaScript del cliente OAuth |
 
 - La API se detiene cuando no se usa, y la primera petición tarda más mientras arranca.
